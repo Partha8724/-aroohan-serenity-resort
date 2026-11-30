@@ -9,12 +9,6 @@ export const getServerSideProps: GetServerSideProps = async ({ res }) => {
       <changefreq>monthly</changefreq>
       <priority>1.0</priority>
     </url>
-    <url>
-      <loc>https://aroohanserenityresort.com/admin</loc>
-      <lastmod>${new Date().toISOString().split("T")[0]}</lastmod>
-      <changefreq>monthly</changefreq>
-      <priority>0.3</priority>
-    </url>
   </urlset>`;
 
   res.setHeader("Content-Type", "text/xml");

@@ -202,7 +202,7 @@ html.lenis {
   }
   
   /* General padding & margin optimizations */
-  section {
+  body:not(.home-page) section {
     padding-top: 4rem !important;
     padding-bottom: 4rem !important;
   }
@@ -212,27 +212,27 @@ html.lenis {
     height: 380px !important;
   }
   
-  button,
-  .button,
-  a.button,
-  input[type="text"],
-  input[type="email"],
-  input[type="password"],
-  input[type="tel"],
-  input[type="date"],
-  select,
-  textarea {
+  body:not(.home-page) button,
+  body:not(.home-page) .button,
+  body:not(.home-page) a.button,
+  body:not(.home-page) input[type="text"],
+  body:not(.home-page) input[type="email"],
+  body:not(.home-page) input[type="password"],
+  body:not(.home-page) input[type="tel"],
+  body:not(.home-page) input[type="date"],
+  body:not(.home-page) select,
+  body:not(.home-page) textarea {
     min-height: 44px !important;
   }
   
   /* Form fields stretch to full width on mobile viewports */
-  input[type="text"],
-  input[type="email"],
-  input[type="password"],
-  input[type="tel"],
-  input[type="date"],
-  select,
-  textarea {
+  body:not(.home-page) input[type="text"],
+  body:not(.home-page) input[type="email"],
+  body:not(.home-page) input[type="password"],
+  body:not(.home-page) input[type="tel"],
+  body:not(.home-page) input[type="date"],
+  body:not(.home-page) select,
+  body:not(.home-page) textarea {
     width: 100% !important;
   }
 
@@ -302,13 +302,13 @@ html.lenis {
   }
   
   /* Scale headings on small mobile viewports */
-  h1 {
+  body:not(.home-page) h1 {
     font-size: clamp(2rem, 8vw, 3rem) !important;
   }
-  h2 {
+  body:not(.home-page) h2 {
     font-size: clamp(1.4rem, 6vw, 1.8rem) !important;
   }
-  h3 {
+  body:not(.home-page) h3 {
     font-size: clamp(1.1rem, 5vw, 1.4rem) !important;
   }
   
@@ -320,12 +320,12 @@ html.lenis {
 }
 
 @media (max-width: 480px) {
-  section, footer, main {
+  body:not(.home-page) section, body:not(.home-page) footer, body:not(.home-page) main {
     padding-left: 1rem !important;
     padding-right: 1rem !important;
   }
   
-  header {
+  body:not(.home-page) header {
     width: 95% !important;
     padding: 0.6rem 0.8rem !important;
     top: 10px !important;
@@ -345,7 +345,14 @@ html.lenis {
 img, video {
   max-width: 100%;
 }
-body, main {
+body:not(.home-page),
+body:not(.home-page) main {
   overflow-x: hidden !important;
 }
 
+
+/* Public home page: clip instead of hidden so the sticky header keeps working */
+html:has(body.home-page),
+body.home-page {
+  overflow-x: clip;
+}
