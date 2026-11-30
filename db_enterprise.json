@@ -158,85 +158,293 @@
   ],
   "rooms": [
     {
-      "id": "room_1",
-      "name": "Luxury Serenity Cottage",
-      "desc": "A hand-crafted timber cottage with double-glazed panoramic windows overlooking the misty forest canopy.",
-      "fullDesc": "A hand-crafted timber cottage with double-glazed panoramic windows overlooking the misty forest canopy. Features a private cedarwood deck, custom wool elements, and an outdoor copper shower.",
-      "size": "45 sq m",
-      "maxGuests": 2,
-      "bedType": "King Size",
+      "size": "",
+      "checkInTime": "2:00 PM",
+      "checkOutTime": "12:00 PM",
+      "cancellationPolicy": "50% advance of the room rate confirms your booking. Fully refundable if cancelled up to 7 days before arrival.",
       "amenities": [
-        "100% Certified Eco-Conscious Architecture",
-        "Private Outdoor Rainforest Copper Shower",
-        "On-Site Green Solar & Micro-Hydro Power Grid",
-        "Organic Bamboo Linens & Natural Thermal Bedding",
-        "Panoramic Visual Fields Overlooking Protected Wilds"
+        "Breakfast included",
+        "Air conditioning",
+        "Flat-screen TV",
+        "Hot water",
+        "Tea / coffee maker & electric kettle",
+        "Minibar",
+        "Intercom",
+        "Room service",
+        "Daily housekeeping",
+        "24/7 power backup",
+        "Free parking",
+        "Fire safety equipment"
       ],
-      "price": 350,
+      "id": "hilltop",
+      "name": "Hilltop Deluxe Villa",
+      "desc": "A-shaped duplex villas on the hilltop with two bedrooms and a private balcony over the Brahmaputra.",
+      "fullDesc": "Our largest stays. Each A-shaped duplex villa sits on the hilltop with views of the Brahmaputra, wooden furnishings, two bedrooms, two living rooms and a private balcony overlooking the river. Ideal for families and groups of 4 to 6.",
+      "maxGuests": 6,
+      "bedType": "2 bedrooms, 2 living rooms",
+      "availableCount": 2,
+      "units": [
+        "Villa A",
+        "Villa B"
+      ],
+      "rates": [
+        {
+          "option": "Villa A",
+          "guests": 4,
+          "price": 14160
+        },
+        {
+          "option": "Villa A",
+          "guests": 5,
+          "price": 15340
+        },
+        {
+          "option": "Villa A",
+          "guests": 6,
+          "price": 16520
+        },
+        {
+          "option": "Villa B",
+          "guests": 4,
+          "price": 11800
+        },
+        {
+          "option": "Villa B",
+          "guests": 5,
+          "price": 12980
+        }
+      ],
+      "price": 11800,
       "images": [
-        "/images/my-room.jpg.jpg",
-        "/images/gal-1.jpg",
-        "/images/gal-3.jpg"
+        "/img/riverside-wedding.jpg",
+        "/img/river-sunset.jpg",
+        "/img/cliff-villas.jpg"
       ],
-      "videoUrl": "/videos/my-video.mp4 (2).mp4",
-      "checkInTime": "02:00 PM",
-      "checkOutTime": "11:00 AM",
-      "cancellationPolicy": "Free cancellation up to 48 hours prior to arrival.",
-      "availableCount": 3
+      "imagesAreGeneral": true,
+      "color": "#0b3d2e",
+      "theme": "#b89b72"
     },
     {
-      "id": "room_2",
-      "name": "Ocean Vista Villa",
-      "desc": "A floating ocean-front sanctuary built on copper pilings. Floor-to-ceiling glass doors open directly to a private deep-water infinity plunge pool.",
-      "fullDesc": "A floating ocean-front sanctuary built on copper pilings. Floor-to-ceiling glass doors open directly to a private deep-water infinity plunge pool and marine reef steps. Experience luxury on the water.",
-      "size": "60 sq m",
+      "size": "",
+      "checkInTime": "2:00 PM",
+      "checkOutTime": "12:00 PM",
+      "cancellationPolicy": "50% advance of the room rate confirms your booking. Fully refundable if cancelled up to 7 days before arrival.",
+      "amenities": [
+        "Breakfast included",
+        "Air conditioning",
+        "Flat-screen TV",
+        "Hot water",
+        "Tea / coffee maker & electric kettle",
+        "Minibar",
+        "Intercom",
+        "Room service",
+        "Daily housekeeping",
+        "24/7 power backup",
+        "Free parking",
+        "Fire safety equipment"
+      ],
+      "id": "dream",
+      "name": "Dream Villa",
+      "desc": "Private villas for couples and small families, each with a river-facing balcony.",
+      "fullDesc": "Two private villas, C and D, themed on local culture in earthy tones, wood and stone, each with a private river-facing balcony. For 2 guests, or 3 with an extra bed.",
       "maxGuests": 3,
-      "bedType": "King Size + Daybed",
-      "amenities": [
-        "Floating Ocean-Front Architecture",
-        "Private Deep-Water Infinity Plunge Pool",
-        "Floor-to-Ceiling Glass Doors",
-        "Marine Reef Access Steps",
-        "Eco-Conscious Cooling & Filtration"
+      "bedType": "Double bed (+ extra bed)",
+      "availableCount": 2,
+      "units": [
+        "Villa C",
+        "Villa D"
       ],
-      "price": 550,
+      "rates": [
+        {
+          "option": "Villa C or D",
+          "guests": 2,
+          "price": 10620
+        },
+        {
+          "option": "Villa C or D",
+          "guests": 3,
+          "price": 11800
+        }
+      ],
+      "price": 10620,
       "images": [
-        "/images/gal-2.jpg",
-        "/images/gal-4.jpg",
-        "/images/gal-1.jpg"
+        "/img/cliff-villas.jpg",
+        "/img/river-sunset.jpg",
+        "/img/kayaking.jpg"
       ],
-      "videoUrl": "/videos/my-video.mp4.mp4",
-      "checkInTime": "02:00 PM",
-      "checkOutTime": "11:00 AM",
-      "cancellationPolicy": "Free cancellation up to 72 hours prior to arrival.",
-      "availableCount": 2
+      "imagesAreGeneral": true,
+      "color": "#1a3644",
+      "theme": "#e1caa0"
     },
     {
-      "id": "room_3",
-      "name": "Forest Canopy Retreat",
-      "desc": "Elevated treehouse architecture constructed from native bamboo and light pine. Features an organic skylight for night stargazing.",
-      "fullDesc": "Elevated treehouse architecture constructed from native bamboo and light pine. Features an organic skylight for night stargazing, suspended hammocks, and custom solar energy generation panels.",
-      "size": "55 sq m",
-      "maxGuests": 4,
-      "bedType": "Two Double Beds",
+      "size": "",
+      "checkInTime": "2:00 PM",
+      "checkOutTime": "12:00 PM",
+      "cancellationPolicy": "50% advance of the room rate confirms your booking. Fully refundable if cancelled up to 7 days before arrival.",
       "amenities": [
-        "Elevated Treehouse Construction",
-        "Organic Skylight for Night Stargazing",
-        "Suspended Forest Canopy Hammocks",
-        "Native Bamboo & Light Pine Elements",
-        "Private Cedar Balcony with Valley View"
+        "Breakfast included",
+        "Air conditioning",
+        "Flat-screen TV",
+        "Hot water",
+        "Tea / coffee maker & electric kettle",
+        "Minibar",
+        "Intercom",
+        "Room service",
+        "Daily housekeeping",
+        "24/7 power backup",
+        "Free parking",
+        "Fire safety equipment"
       ],
-      "price": 450,
+      "id": "gaia",
+      "name": "Gaia Villa",
+      "desc": "Four couple villas with panoramic views of the Brahmaputra.",
+      "fullDesc": "Gaia 1 to 4 are our couple villas, with panoramic views of the Brahmaputra. For 2 guests, or 3 with an extra bed.",
+      "maxGuests": 3,
+      "bedType": "Double bed (+ extra bed)",
+      "availableCount": 4,
+      "units": [
+        "Gaia 1",
+        "Gaia 2",
+        "Gaia 3",
+        "Gaia 4"
+      ],
+      "rates": [
+        {
+          "option": "Gaia 1, 2, 3 or 4",
+          "guests": 2,
+          "price": 7350
+        },
+        {
+          "option": "Gaia 1, 2, 3 or 4",
+          "guests": 3,
+          "price": 9440
+        }
+      ],
+      "price": 7350,
       "images": [
-        "/images/my-room.jpg (2).jpg",
-        "/images/gal-3.jpg",
-        "/images/gal-4.jpg"
+        "/img/cliff-villas.jpg",
+        "/img/river-sunset.jpg",
+        "/img/pond-boat.jpg"
       ],
-      "videoUrl": "/videos/my-video.mp4 (3).mp4",
-      "checkInTime": "02:00 PM",
-      "checkOutTime": "11:00 AM",
-      "cancellationPolicy": "Free cancellation up to 48 hours prior to arrival.",
-      "availableCount": 4
+      "imagesAreGeneral": true,
+      "color": "#2a3d1c",
+      "theme": "#c2d1b0"
+    },
+    {
+      "size": "",
+      "checkInTime": "2:00 PM",
+      "checkOutTime": "12:00 PM",
+      "cancellationPolicy": "50% advance of the room rate confirms your booking. Fully refundable if cancelled up to 7 days before arrival.",
+      "amenities": [
+        "Breakfast included",
+        "Air conditioning",
+        "Flat-screen TV",
+        "Hot water",
+        "Tea / coffee maker & electric kettle",
+        "Minibar",
+        "Intercom",
+        "Room service",
+        "Daily housekeeping",
+        "24/7 power backup",
+        "Free parking",
+        "Fire safety equipment"
+      ],
+      "id": "meadow",
+      "name": "Meadow Villa",
+      "desc": "Comfortable villas for 2 or 3 guests, at a great price.",
+      "fullDesc": "Two villas, E and F, themed on local culture in earthy tones, wood and stone, each with a private river-facing balcony. For 2 guests, or 3 with an extra bed.",
+      "maxGuests": 3,
+      "bedType": "Double bed (+ extra bed)",
+      "availableCount": 2,
+      "units": [
+        "Villa E",
+        "Villa F"
+      ],
+      "rates": [
+        {
+          "option": "Villa E or F",
+          "guests": 2,
+          "price": 6300
+        },
+        {
+          "option": "Villa E or F",
+          "guests": 3,
+          "price": 7350
+        }
+      ],
+      "price": 6300,
+      "images": [
+        "/img/pond-boat.jpg",
+        "/img/kayaking.jpg",
+        "/img/river-sunset.jpg"
+      ],
+      "imagesAreGeneral": true,
+      "color": "#3b3320",
+      "theme": "#d8b25e"
+    },
+    {
+      "size": "",
+      "checkInTime": "2:00 PM",
+      "checkOutTime": "12:00 PM",
+      "cancellationPolicy": "50% advance of the room rate confirms your booking. Fully refundable if cancelled up to 7 days before arrival.",
+      "amenities": [
+        "Breakfast included",
+        "Air conditioning",
+        "Flat-screen TV",
+        "Hot water",
+        "Tea / coffee maker & electric kettle",
+        "Minibar",
+        "Intercom",
+        "Room service",
+        "Daily housekeeping",
+        "24/7 power backup",
+        "Free parking",
+        "Fire safety equipment"
+      ],
+      "id": "hornbill",
+      "name": "Hornbill Room",
+      "desc": "Four rooms, our best value, for couples and small families.",
+      "fullDesc": "Four rooms in the Hornbill block. Corner rooms (1 and 4) and middle rooms (2 and 3), for 2 guests, or 3 with an extra bed.",
+      "maxGuests": 3,
+      "bedType": "Double bed (+ extra bed)",
+      "availableCount": 4,
+      "units": [
+        "Hornbill 1 (corner)",
+        "Hornbill 2 (middle)",
+        "Hornbill 3 (middle)",
+        "Hornbill 4 (corner)"
+      ],
+      "rates": [
+        {
+          "option": "Middle room (2 or 3)",
+          "guests": 2,
+          "price": 5500
+        },
+        {
+          "option": "Middle room (2 or 3)",
+          "guests": 3,
+          "price": 6550
+        },
+        {
+          "option": "Corner room (1 or 4)",
+          "guests": 2,
+          "price": 6000
+        },
+        {
+          "option": "Corner room (1 or 4)",
+          "guests": 3,
+          "price": 7050
+        }
+      ],
+      "price": 5500,
+      "images": [
+        "/img/river-sunset.jpg",
+        "/img/kayaking.jpg",
+        "/img/pond-boat.jpg"
+      ],
+      "imagesAreGeneral": true,
+      "color": "#3d1f1a",
+      "theme": "#e1caa0"
     }
   ],
   "coupons": [

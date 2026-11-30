@@ -1,6 +1,8 @@
 import { useState, useEffect, useRef } from "react";
 import gsap from "gsap";
 import { MagneticButton } from "./MagneticButton";
+import { ROOM_CATALOG, POLICY, inr, roomOptions, nightlyRate, maxGuestsFor } from "../../lib/roomCatalog";
+import { resort, waLink } from "../../lib/resort";
 
 interface BookingWizardProps {
   isOpen: boolean;
@@ -11,392 +13,230 @@ interface BookingWizardProps {
   initialRoomType?: string;
 }
 
+const GOLD = "#b89b72";
+const CREAM = "#f5f0e1";
+
+const isoDate = (d: Date) => {
+  const z = new Date(d.getTime() - d.getTimezoneOffset() * 60000);
+  return z.toISOString().split("T")[0];
+};
+const addDays = (n: number) => {
+  const d = new Date();
+  d.setDate(d.getDate() + n);
+  return isoDate(d);
+};
+const nice = (iso: string) =>
+  iso ? new Date(iso + "T00:00:00").toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short", year: "numeric" }) : "-";
+
+const labelStyle = { fontSize: "0.65rem", color: GOLD, letterSpacing: "1px", textTransform: "uppercase" as const };
+const fieldStyle = {
+  background: "rgba(255,255,255,0.05)",
+  border: "1px solid rgba(255,255,255,0.12)",
+  borderRadius: "8px",
+  color: CREAM,
+  padding: "0.8rem",
+  outline: "none",
+  fontSize: "16px",
+  width: "100%",
+};
+const Row = ({ k, v, strong }: { k: string; v: React.ReactNode; strong?: boolean }) => (
+  <div style={{ display: "flex", justifyContent: "space-between", gap: "1rem", fontWeight: strong ? 600 : 400, color: strong ? GOLD : undefined }}>
+    <span>{k}</span>
+    <span style={{ textAlign: "right" }}>{v}</span>
+  </div>
+);
+
 export const BookingWizard: React.FC<BookingWizardProps> = ({
   isOpen,
   onClose,
-  initialCheckIn = "2026-06-10",
-  initialCheckOut = "2026-06-15",
-  initialGuests = "2",
+  initialCheckIn,
+  initialCheckOut,
+  initialGuests,
   initialRoomType,
 }) => {
   const [step, setStep] = useState(1);
-  const [checkIn, setCheckIn] = useState(initialCheckIn);
-  const [checkOut, setCheckOut] = useState(initialCheckOut);
-  const [guests, setGuests] = useState(initialGuests);
+  const [checkIn, setCheckIn] = useState(initialCheckIn || addDays(1));
+  const [checkOut, setCheckOut] = useState(initialCheckOut || addDays(2));
   const [adults, setAdults] = useState(initialGuests || "2");
   const [children, setChildren] = useState("0");
+  const [roomsList, setRoomsList] = useState<any[]>(ROOM_CATALOG);
+  const [roomType, setRoomType] = useState<string>(initialRoomType || ROOM_CATALOG[0].name);
+  const [option, setOption] = useState<string>("");
 
-  useEffect(() => {
-    setGuests((Number(adults) + Number(children)).toString());
-  }, [adults, children]);
-  const [roomsList, setRoomsList] = useState<any[]>([]);
-  const [roomType, setRoomType] = useState<string>(initialRoomType || "Luxury Serenity Cottage");
-
-  useEffect(() => {
-    const fetchRooms = async () => {
-      try {
-        const res = await fetch("/api/rooms");
-        const data = await res.json();
-        if (data.success && data.rooms) {
-          setRoomsList(data.rooms);
-          if (initialRoomType) {
-            setRoomType(initialRoomType);
-          } else if (data.rooms.length > 0) {
-            setRoomType(data.rooms[0].name);
-          }
-        }
-      } catch (err) {
-        console.error("Failed to fetch rooms:", err);
-      }
-    };
-    fetchRooms();
-  }, [initialRoomType]);
-
-  // Availability state
   const [availability, setAvailability] = useState<"Available" | "Limited Rooms" | "Sold Out" | "Checking">("Checking");
   const [availableCount, setAvailableCount] = useState(0);
 
-  // Guest Details
   const [guestName, setGuestName] = useState("");
   const [guestEmail, setGuestEmail] = useState("");
   const [guestPhone, setGuestPhone] = useState("");
-  const [guestAddress, setGuestAddress] = useState("");
-  const [guestCountry, setGuestCountry] = useState("India");
+  const [guestCity, setGuestCity] = useState("");
   const [specialRequest, setSpecialRequest] = useState("");
 
-  // Promo Codes System
-  const [couponCode, setCouponCode] = useState("");
-  const [discountPercent, setDiscountPercent] = useState(0);
-  const [couponStatus, setCouponStatus] = useState("");
-
-  // Booking Results
-  const [bookingId, setBookingId] = useState("");
-  const [transactionId, setTransactionId] = useState("");
+  const [requestId, setRequestId] = useState("");
   const [isProcessing, setIsProcessing] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
 
   const modalRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
 
-  // Calculations
+  // Rooms (admin-editable via /api/rooms; falls back to the built-in catalogue)
+  useEffect(() => {
+    fetch("/api/rooms")
+      .then((r) => r.json())
+      .then((data) => {
+        if (data.success && Array.isArray(data.rooms) && data.rooms.length && data.rooms.every((r: any) => Array.isArray(r.rates))) {
+          setRoomsList(data.rooms);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  const room = roomsList.find((r) => r.name === roomType) || roomsList[0];
+  const options = room ? roomOptions(room) : [];
+  const activeOption = options.includes(option) ? option : options[0] || "";
+  const guests = Number(adults) + Number(children);
   const nights = Math.max(
-    1,
-    Math.ceil(
-      (new Date(checkOut).getTime() - new Date(checkIn).getTime()) / (1000 * 60 * 60 * 24)
-    )
+    0,
+    Math.round((new Date(checkOut + "T00:00:00").getTime() - new Date(checkIn + "T00:00:00").getTime()) / 86400000)
   );
-  const matchedRoom = roomsList.find((r) => r.name === roomType);
-  const pricePerNight = matchedRoom ? matchedRoom.price : 350;
-  const roomCost = nights * pricePerNight;
-  const gstAmount = Math.round(roomCost * 0.18); // 18% GST
-  const taxAmount = Math.round(roomCost * 0.05); // 5% Luxury/Tourism Tax
-  const discountAmount = Math.round(roomCost * (discountPercent / 100));
-  const totalPrice = roomCost + gstAmount + taxAmount - discountAmount;
+  const rate = room ? nightlyRate(room, activeOption, guests) : null;
+  const maxForOption = room ? maxGuestsFor(room, activeOption) : 0;
+  const total = rate && nights > 0 ? rate * nights : 0;
+  const advance = Math.round(total / 2);
+  const today = addDays(0);
 
-  // Verify availability on date or room changes
+  const dateError =
+    !checkIn || !checkOut
+      ? "Choose your check-in and check-out dates."
+      : checkIn < today
+      ? "Check-in date is in the past."
+      : nights < 1
+      ? "Check-out must be after check-in."
+      : "";
+  const guestError = rate === null ? `${activeOption} fits up to ${maxForOption} guests. Choose a bigger villa, or mention a second room in your request.` : "";
+
+  // Reset when opened
   useEffect(() => {
-    if (isOpen) {
-      checkRoomAvailability();
-    }
-  }, [checkIn, checkOut, roomType, isOpen]);
+    if (!isOpen) return;
+    setStep(1);
+    setErrorMsg("");
+    setRequestId("");
+    setIsProcessing(false);
+    setCheckIn(initialCheckIn || addDays(1));
+    setCheckOut(initialCheckOut || addDays(2));
+    if (initialGuests) setAdults(initialGuests);
+    if (initialRoomType) setRoomType(initialRoomType);
+    setOption("");
+    gsap.fromTo(modalRef.current, { opacity: 0 }, { opacity: 1, duration: 0.4, ease: "power2.out" });
+    gsap.fromTo(contentRef.current, { scale: 0.94, y: 24 }, { scale: 1, y: 0, duration: 0.5, ease: "back.out(1.1)", delay: 0.1 });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen, initialRoomType, initialCheckIn, initialCheckOut]);
 
-  const checkRoomAvailability = async () => {
+  // Live availability (from bookings saved on this website)
+  useEffect(() => {
+    if (!isOpen || dateError) return;
+    let cancelled = false;
     setAvailability("Checking");
-    try {
-      const res = await fetch("/api/bookings/check", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ roomType, checkIn, checkOut }),
-      });
-      const data = await res.json();
-      if (data.success) {
-        setAvailability(data.status);
-        setAvailableCount(data.availableCount);
-      }
-    } catch (err) {
-      setAvailability("Available");
-    }
-  };
-
-  // Check Coupon Code validity
-  const handleApplyCoupon = async () => {
-    const code = couponCode.toUpperCase().trim();
-    if (!code) return;
-    try {
-      const res = await fetch(`/api/coupons?code=${encodeURIComponent(code)}`);
-      const data = await res.json();
-      if (data.success && data.coupon) {
-        setDiscountPercent(data.coupon.discountPercentage);
-        setCouponStatus(`${code} code applied! ${data.coupon.discountPercentage}% Discount unlocked.`);
-      } else {
-        setDiscountPercent(0);
-        setCouponStatus(data.error || "Invalid or inactive coupon code.");
-      }
-    } catch (err) {
-      setDiscountPercent(0);
-      setCouponStatus("Failed to verify coupon code.");
-    }
-  };
-
-  useEffect(() => {
-    if (isOpen) {
-      setStep(1);
-      setErrorMsg("");
-      setBookingId("");
-      setTransactionId("");
-      setCouponCode("");
-      setDiscountPercent(0);
-      setCouponStatus("");
-      
-      // Reset details
-      setGuestName("");
-      setGuestEmail("");
-      setGuestPhone("");
-      setGuestAddress("");
-      setSpecialRequest("");
-
-      if (initialRoomType) {
-        setRoomType(initialRoomType);
-      }
-
-      // GSAP Animation entrance
-      gsap.fromTo(
-        modalRef.current,
-        { opacity: 0 },
-        { opacity: 1, duration: 0.4, ease: "power2.out" }
-      );
-      gsap.fromTo(
-        contentRef.current,
-        { scale: 0.9, y: 30 },
-        { scale: 1, y: 0, duration: 0.5, ease: "back.out(1.1)", delay: 0.1 }
-      );
-    }
-  }, [isOpen, initialRoomType]);
+    fetch("/api/bookings/check", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ roomType, checkIn, checkOut }),
+    })
+      .then((r) => r.json())
+      .then((data) => {
+        if (cancelled) return;
+        if (data.success) {
+          setAvailability(data.status);
+          setAvailableCount(data.availableCount);
+        } else setAvailability("Available");
+      })
+      .catch(() => !cancelled && setAvailability("Available"));
+    return () => {
+      cancelled = true;
+    };
+  }, [checkIn, checkOut, roomType, isOpen, dateError]);
 
   const handleClose = () => {
-    gsap.to(modalRef.current, {
-      opacity: 0,
-      duration: 0.3,
-      onComplete: onClose,
-    });
+    gsap.to(modalRef.current, { opacity: 0, duration: 0.3, onComplete: onClose });
   };
 
   const handleNext = () => {
-    if (step === 1 && availability === "Sold Out") {
-      setErrorMsg("Cottage sold out on selected dates. Change room selection or stay window.");
-      return;
+    if (step === 1) {
+      if (dateError || guestError) return setErrorMsg(dateError || guestError);
+      if (availability === "Sold Out") return setErrorMsg(`${roomType} is fully booked on these dates. Try other dates or another room.`);
     }
     if (step === 2) {
-      if (!guestName || !guestEmail || !guestPhone || !guestAddress) {
-        setErrorMsg("Fill out all guest credentials.");
-        return;
-      }
-      setErrorMsg("");
+      if (!guestName.trim() || !guestPhone.trim() || !guestEmail.trim()) return setErrorMsg("Please enter your name, mobile number and email.");
+      if (!/^[+\d][\d\s-]{7,}$/.test(guestPhone.trim())) return setErrorMsg("Please enter a valid mobile number.");
+      if (!/^\S+@\S+\.\S+$/.test(guestEmail.trim())) return setErrorMsg("Please enter a valid email address.");
     }
-    setStep((prev) => prev + 1);
+    setErrorMsg("");
+    setStep((s) => s + 1);
   };
 
   const handleBack = () => {
     setErrorMsg("");
-    setStep((prev) => Math.max(1, prev - 1));
+    setStep((s) => Math.max(1, s - 1));
   };
 
-  // Load Razorpay & process booking confirmation
-  const handlePaymentSubmit = async () => {
+  const whatsappText = (ref?: string) =>
+    [
+      `Hello ${resort.name}, I would like to book.`,
+      ref ? `Request ID: ${ref}` : "",
+      `Room: ${roomType} (${activeOption})`,
+      `Check-in: ${nice(checkIn)}`,
+      `Check-out: ${nice(checkOut)} (${nights} night${nights > 1 ? "s" : ""})`,
+      `Guests: ${adults} adult(s), ${children} child(ren)`,
+      `Rate: ${inr(rate || 0)} per night incl. GST`,
+      `Estimated total: ${inr(total)} (50% advance ${inr(advance)})`,
+      `Name: ${guestName}`,
+      `Mobile: ${guestPhone}`,
+      `Email: ${guestEmail}`,
+      guestCity ? `City: ${guestCity}` : "",
+      specialRequest ? `Requests: ${specialRequest}` : "",
+    ]
+      .filter(Boolean)
+      .join("\n");
+
+  // Save the request on the website (if the server allows) and send it to the resort on WhatsApp.
+  const handleSendRequest = async () => {
     setIsProcessing(true);
     setErrorMsg("");
-
+    const win = typeof window !== "undefined" ? window.open("", "_blank") : null; // opened during the click so it is not blocked
+    let ref = "";
     try {
-      // Step 1: POST to /api/bookings/create
-      const createRes = await fetch("/api/bookings/create", {
+      const res = await fetch("/api/bookings/create", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          guestName,
-          guestEmail,
-          guestPhone,
-          guestIdentity: `${guestAddress}, ${guestCountry} | Notes: ${specialRequest || "None"}`,
+          guestName: guestName.trim(),
+          guestEmail: guestEmail.trim(),
+          guestPhone: guestPhone.trim(),
+          guestIdentity: `${guestCity || "-"} | Option: ${activeOption} | Adults ${adults}, children ${children} | Notes: ${specialRequest || "None"}`,
           roomType,
           checkIn,
           checkOut,
-          guests: Number(guests),
-          totalPrice,
+          guests,
+          totalPrice: total,
         }),
       });
-
-      const createData = await createRes.json();
-      if (!createRes.ok || !createData.success) {
-        throw new Error(createData.error || "Failed to initialize booking.");
-      }
-
-      // Step 2: Dynamically load Razorpay SDK
-      const loadRzp = () => {
-        return new Promise((resolve) => {
-          if ((window as any).Razorpay) {
-            resolve(true);
-            return;
-          }
-          const script = document.createElement("script");
-          script.src = "https://checkout.razorpay.com/v1/checkout.js";
-          script.onload = () => resolve(true);
-          script.onerror = () => resolve(false);
-          document.body.appendChild(script);
-        });
-      };
-
-      const loaded = await loadRzp();
-      
-      if (loaded && (window as any).Razorpay) {
-        // Run standard Razorpay Payment Flow popup
-        const options = {
-          key: "rzp_test_AroohanSecret8724", // Sandbox credentials
-          amount: totalPrice * 100, // in paise
-          currency: "INR",
-          name: "Aroohan Serenity Resort",
-          description: `Sanctuary Stay: ${roomType}`,
-          order_id: createData.paymentPayload.orderId,
-          handler: async function (response: any) {
-            const payRes = await fetch("/api/bookings/pay", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({
-                bookingId: createData.booking.id,
-                paymentToken: response.razorpay_payment_id || "tok_visa",
-                csrfToken: createData.csrfToken,
-              }),
-            });
-            const payData = await payRes.json();
-            if (payData.success) {
-              setBookingId(payData.bookingId);
-              setTransactionId(payData.transactionId);
-              setStep(4);
-            } else {
-              setErrorMsg(payData.error || "Payment verification failed.");
-            }
-          },
-          prefill: {
-            name: guestName,
-            email: guestEmail,
-            contact: guestPhone,
-          },
-          theme: {
-            color: "#b89b72",
-          },
-        };
-        const rzp = new (window as any).Razorpay(options);
-        rzp.open();
+      const data = await res.json().catch(() => ({}));
+      if (data?.booking?.id) ref = data.booking.id;
+      else if (data?.error && /fully booked/i.test(data.error)) {
+        win?.close();
         setIsProcessing(false);
-      } else {
-        // Fallback: Trigger payment callback inside the sandbox directly if script cannot load
-        const payRes = await fetch("/api/bookings/pay", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            bookingId: createData.booking.id,
-            paymentToken: "pay_simulated_success",
-            csrfToken: createData.csrfToken,
-          }),
-        });
-        const payData = await payRes.json();
-        if (payData.success) {
-          setBookingId(payData.bookingId);
-          setTransactionId(payData.transactionId);
-          setStep(4);
-        } else {
-          throw new Error(payData.error || "Simulated payment verification failed.");
-        }
+        setErrorMsg(`${roomType} has just been booked for these dates. Please choose other dates or another room.`);
+        return;
       }
-    } catch (err: any) {
-      setErrorMsg(err.message || "Checkout failed.");
-      setIsProcessing(false);
+    } catch {
+      // The website could not save it; the WhatsApp message still reaches the resort.
     }
-  };
-
-  // Generate branded PDF Invoice (Taxes, GST, Coupons breakdown)
-  const handleDownloadInvoice = async () => {
-    try {
-      const jspdfModule: any = await new Promise((resolve) => {
-        if ((window as any).jspdf) {
-          resolve((window as any).jspdf);
-          return;
-        }
-        const script = document.createElement("script");
-        script.src = "https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js";
-        script.onload = () => resolve((window as any).jspdf);
-        document.body.appendChild(script);
-      });
-
-      const doc = new jspdfModule.jsPDF();
-
-      // Forest Green header banner
-      doc.setFillColor(11, 61, 46);
-      doc.rect(0, 0, 210, 42, "F");
-
-      doc.setTextColor(245, 240, 225);
-      doc.setFont("helvetica", "bold");
-      doc.setFontSize(22);
-      doc.text("AROOHAN SERENITY RESORT", 20, 26);
-
-      doc.setTextColor(17, 17, 17);
-      doc.setFontSize(11);
-      doc.setFont("helvetica", "bold");
-      doc.text("TAX INVOICE RECEIPT", 20, 56);
-      doc.setFont("helvetica", "normal");
-
-      doc.text(`Booking Reference ID: ${bookingId}`, 20, 66);
-      doc.text(`Invoice Serial ID: INV-8724-${bookingId.split("-")[2]}`, 20, 73);
-      doc.text(`Transaction Reference: ${transactionId}`, 20, 80);
-      doc.text(`Issue Date: ${new Date().toLocaleDateString()}`, 20, 87);
-
-      doc.setDrawColor(184, 155, 114);
-      doc.line(20, 93, 190, 93);
-
-      // Guest Details
-      doc.setFont("helvetica", "bold");
-      doc.text("GUEST PARTICULARS", 20, 103);
-      doc.setFont("helvetica", "normal");
-      doc.text(`Lead Guest: ${guestName}`, 20, 111);
-      doc.text(`Email: ${guestEmail} | Phone: ${guestPhone}`, 20, 118);
-      doc.text(`Address: ${guestAddress}, ${guestCountry}`, 20, 125);
-
-      // Booking details
-      doc.setFont("helvetica", "bold");
-      doc.text("ACCOMMODATION & SERVICES", 20, 139);
-      doc.setFont("helvetica", "normal");
-      doc.text(`Room Sanctuary: ${roomType}`, 20, 147);
-      doc.text(`Stay Window: ${checkIn} to ${checkOut} (${nights} Nights)`, 20, 154);
-      doc.text(`Guests count: ${guests} Guests`, 20, 161);
-
-      // Financial grid
-      doc.line(20, 169, 190, 169);
-      doc.setFont("helvetica", "bold");
-      doc.text(`Base Cottage Rate:`, 20, 177);
-      doc.text(`$${roomCost}.00 USD`, 150, 177);
-      doc.setFont("helvetica", "normal");
-      doc.text(`Resort Luxury Tax (5%):`, 20, 185);
-      doc.text(`$${taxAmount}.00 USD`, 150, 185);
-      doc.text(`GST / CGST (18%):`, 20, 192);
-      doc.text(`$${gstAmount}.00 USD`, 150, 192);
-      if (discountAmount > 0) {
-        doc.text(`Applied Discount Coupon:`, 20, 199);
-        doc.text(`-$${discountAmount}.00 USD`, 150, 199);
-      }
-      doc.setFont("helvetica", "bold");
-      doc.text(`TOTAL AMOUNT PAID (Net):`, 20, 209);
-      doc.text(`$${totalPrice}.00 USD`, 150, 209);
-
-      // Footer
-      doc.setFillColor(245, 240, 225);
-      doc.rect(20, 222, 170, 22, "F");
-      doc.setTextColor(11, 61, 46);
-      doc.setFont("helvetica", "italic");
-      doc.setFontSize(9);
-      doc.text("Payment received via Razorpay Gateway. Verified by Aroohan Concierge.", 26, 235);
-
-      doc.save(`Aroohan_Invoice_${bookingId}.pdf`);
-    } catch (error) {
-      alert("Invoice export failed.");
-    }
+    const url = waLink(whatsappText(ref));
+    if (win) win.location.href = url;
+    else window.location.href = url;
+    setRequestId(ref);
+    setIsProcessing(false);
+    setStep(4);
   };
 
   if (!isOpen) return null;
@@ -404,12 +244,12 @@ export const BookingWizard: React.FC<BookingWizardProps> = ({
   return (
     <div
       ref={modalRef}
+      role="dialog"
+      aria-modal="true"
+      aria-label="Book your stay"
       style={{
         position: "fixed",
-        top: 0,
-        left: 0,
-        width: "100vw",
-        height: "100vh",
+        inset: 0,
         zIndex: 10002,
         backgroundColor: "rgba(10, 10, 10, 0.88)",
         backdropFilter: "blur(15px)",
@@ -418,7 +258,7 @@ export const BookingWizard: React.FC<BookingWizardProps> = ({
         justifyContent: "center",
         alignItems: "center",
         padding: "1.5rem",
-        color: "#f5f0e1",
+        color: CREAM,
       }}
     >
       <div
@@ -427,361 +267,242 @@ export const BookingWizard: React.FC<BookingWizardProps> = ({
         style={{
           width: "100%",
           maxWidth: "720px",
-          backgroundColor: "rgba(17, 17, 17, 0.95)",
+          backgroundColor: "rgba(17, 17, 17, 0.96)",
           border: "1px solid rgba(184, 155, 114, 0.2)",
           borderRadius: "24px",
-          padding: "3rem 2.5rem",
+          padding: "2.6rem 2.3rem",
           boxShadow: "0 40px 100px rgba(0,0,0,0.6)",
           position: "relative",
-          maxHeight: "90vh",
+          maxHeight: "92vh",
           overflowY: "auto",
         }}
       >
-        {/* Header Indicator */}
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "2rem" }}>
-          <span style={{ fontSize: "0.7rem", color: "#b89b72", fontWeight: 600, letterSpacing: "3px", textTransform: "uppercase" }}>
-            {step < 4 ? `Step ${step} of 3` : "Reservation Secured"}
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1.6rem" }}>
+          <span style={{ fontSize: "0.7rem", color: GOLD, fontWeight: 600, letterSpacing: "3px", textTransform: "uppercase" }}>
+            {step < 4 ? `Step ${step} of 3` : "Almost done"}
           </span>
-          {step < 4 && (
-            <button
-              onClick={handleClose}
-              style={{ background: "none", border: "none", color: "rgba(245, 240, 225, 0.5)", fontSize: "1.2rem", cursor: "pointer" }}
-            >
-              ✕
-            </button>
-          )}
+          <button onClick={handleClose} aria-label="Close" style={{ background: "none", border: "none", color: "rgba(245, 240, 225, 0.6)", fontSize: "1.2rem", cursor: "pointer" }}>
+            ✕
+          </button>
         </div>
 
         {errorMsg && (
-          <div style={{ padding: "1rem", backgroundColor: "rgba(255, 0, 0, 0.15)", borderRadius: "8px", border: "1px solid red", color: "#ffbaba", fontSize: "0.85rem", marginBottom: "1.5rem" }}>
+          <div role="alert" style={{ padding: "0.9rem 1rem", backgroundColor: "rgba(255, 80, 80, 0.12)", borderRadius: 8, border: "1px solid rgba(255,120,120,0.6)", color: "#ffcaca", fontSize: "0.85rem", marginBottom: "1.4rem" }}>
             {errorMsg}
           </div>
         )}
 
-        {/* STEP 1: Stay Dates & Room Selection */}
+        {/* STEP 1: dates, room, guests */}
         {step === 1 && (
           <div>
-            <h2 style={{ fontSize: "1.8rem", fontWeight: 300, marginBottom: "1.5rem" }}> Cradled in Nature</h2>
-            
-            <div className="wizard-grid-2col" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1.5rem", marginBottom: "1.5rem" }}>
-              <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
-                <label style={{ fontSize: "0.65rem", color: "#b89b72", letterSpacing: "1px", textTransform: "uppercase" }}>Check In</label>
-                <input
-                  type="date"
-                  value={checkIn}
-                  onChange={(e) => setCheckIn(e.target.value)}
-                  style={{ background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.1)", borderRadius: "8px", color: "#f5f0e1", padding: "0.8rem", outline: "none" }}
-                />
-              </div>
-              <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
-                <label style={{ fontSize: "0.65rem", color: "#b89b72", letterSpacing: "1px", textTransform: "uppercase" }}>Check Out</label>
-                <input
-                  type="date"
-                  value={checkOut}
-                  onChange={(e) => setCheckOut(e.target.value)}
-                  style={{ background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.1)", borderRadius: "8px", color: "#f5f0e1", padding: "0.8rem", outline: "none" }}
-                />
-              </div>
+            <h2 style={{ fontSize: "1.8rem", fontWeight: 300, margin: "0 0 1.4rem" }}>Your Stay</h2>
+
+            <div className="wizard-grid-2col" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1.2rem", marginBottom: "1.2rem" }}>
+              <label style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
+                <span style={labelStyle}>Check In (from {POLICY.checkIn})</span>
+                <input type="date" min={today} value={checkIn} onChange={(e) => setCheckIn(e.target.value)} style={fieldStyle} />
+              </label>
+              <label style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
+                <span style={labelStyle}>Check Out (by {POLICY.checkOut})</span>
+                <input type="date" min={checkIn || today} value={checkOut} onChange={(e) => setCheckOut(e.target.value)} style={fieldStyle} />
+              </label>
             </div>
 
-            <div className="wizard-grid-2col" style={{ display: "grid", gridTemplateColumns: "1.5fr 1fr", gap: "1.5rem", marginBottom: "1.5rem" }}>
-              <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
-                <label style={{ fontSize: "0.65rem", color: "#b89b72", letterSpacing: "1px", textTransform: "uppercase" }}>Cottage Selection</label>
-                <select
-                  value={roomType}
-                  onChange={(e) => setRoomType(e.target.value)}
-                  style={{ background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.1)", borderRadius: "8px", color: "#f5f0e1", padding: "0.8rem", outline: "none", cursor: "pointer" }}
-                >
+            <div className="wizard-grid-2col" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1.2rem", marginBottom: "1.2rem" }}>
+              <label style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
+                <span style={labelStyle}>Room Type</span>
+                <select value={roomType} onChange={(e) => { setRoomType(e.target.value); setOption(""); }} style={{ ...fieldStyle, cursor: "pointer" }}>
                   {roomsList.map((r) => (
-                    <option key={r.id} value={r.name} style={{ background: "#111" }}>
-                      {r.name} (${r.price}/n)
+                    <option key={r.id || r.name} value={r.name} style={{ background: "#111" }}>
+                      {r.name} (from {inr(r.price)})
                     </option>
                   ))}
                 </select>
-              </div>
-              <div className="wizard-grid-2col" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1rem" }}>
-                <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
-                  <label style={{ fontSize: "0.65rem", color: "#b89b72", letterSpacing: "1px", textTransform: "uppercase" }}>Adults</label>
-                  <select
-                    value={adults}
-                    onChange={(e) => setAdults(e.target.value)}
-                    style={{ background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.1)", borderRadius: "8px", color: "#f5f0e1", padding: "0.8rem", outline: "none", cursor: "pointer", width: "100%" }}
-                  >
-                    <option value="1" style={{ background: "#111" }}>1 Adult</option>
-                    <option value="2" style={{ background: "#111" }}>2 Adults</option>
-                    <option value="3" style={{ background: "#111" }}>3 Adults</option>
-                    <option value="4" style={{ background: "#111" }}>4 Adults</option>
-                  </select>
-                </div>
-                <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
-                  <label style={{ fontSize: "0.65rem", color: "#b89b72", letterSpacing: "1px", textTransform: "uppercase" }}>Children</label>
-                  <select
-                    value={children}
-                    onChange={(e) => setChildren(e.target.value)}
-                    style={{ background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.1)", borderRadius: "8px", color: "#f5f0e1", padding: "0.8rem", outline: "none", cursor: "pointer", width: "100%" }}
-                  >
-                    <option value="0" style={{ background: "#111" }}>0 Children</option>
-                    <option value="1" style={{ background: "#111" }}>1 Child</option>
-                    <option value="2" style={{ background: "#111" }}>2 Children</option>
-                    <option value="3" style={{ background: "#111" }}>3 Children</option>
-                  </select>
-                </div>
-              </div>
+              </label>
+              <label style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
+                <span style={labelStyle}>Villa / Room</span>
+                <select value={activeOption} onChange={(e) => setOption(e.target.value)} style={{ ...fieldStyle, cursor: "pointer" }} disabled={options.length < 2}>
+                  {options.map((o) => (
+                    <option key={o} value={o} style={{ background: "#111" }}>
+                      {o}
+                    </option>
+                  ))}
+                </select>
+              </label>
             </div>
 
-            {/* Availability Indicator */}
-            <div style={{ display: "flex", alignItems: "center", gap: "0.8rem", marginBottom: "2rem", padding: "0.5rem 1rem", background: "rgba(255,255,255,0.02)", borderRadius: "8px", border: "1px solid rgba(255,255,255,0.04)", fontSize: "0.85rem" }}>
-              <span style={{
-                width: "10px",
-                height: "10px",
-                borderRadius: "50%",
-                backgroundColor: availability === "Available" ? "#0b3d2e" : availability === "Limited Rooms" ? "#e1caa0" : availability === "Checking" ? "rgba(255,255,255,0.3)" : "#ffbaba",
-                boxShadow: availability === "Available" ? "0 0 10px #0b3d2e" : availability === "Limited Rooms" ? "0 0 10px #e1caa0" : "none"
-              }} />
-              <span>Availability: <strong>{availability}</strong> {availability !== "Checking" && `(${availableCount} left)`}</span>
+            <div className="wizard-grid-2col" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1.2rem", marginBottom: "0.5rem" }}>
+              <label style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
+                <span style={labelStyle}>Adults</span>
+                <select value={adults} onChange={(e) => setAdults(e.target.value)} style={{ ...fieldStyle, cursor: "pointer" }}>
+                  {[1, 2, 3, 4, 5, 6].map((n) => (
+                    <option key={n} value={n} style={{ background: "#111" }}>
+                      {n} Adult{n > 1 ? "s" : ""}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
+                <span style={labelStyle}>Children (up to {POLICY.childMaxAge} yrs)</span>
+                <select value={children} onChange={(e) => setChildren(e.target.value)} style={{ ...fieldStyle, cursor: "pointer" }}>
+                  {[0, 1, 2, 3].map((n) => (
+                    <option key={n} value={n} style={{ background: "#111" }}>
+                      {n} {n === 1 ? "Child" : "Children"}
+                    </option>
+                  ))}
+                </select>
+              </label>
             </div>
+            <p style={{ fontSize: "0.75rem", color: "rgba(245,240,225,0.5)", margin: "0 0 1.2rem" }}>
+              This option fits up to {maxForOption} guests. Extra bed {inr(POLICY.extraBed)}.
+            </p>
 
-            {/* Coupon Code Panel */}
-            <div className="wizard-grid-2col" style={{ display: "grid", gridTemplateColumns: "1.5fr 1fr", gap: "1rem", marginBottom: "2rem", alignItems: "flex-end" }}>
-              <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem", flex: 1.5 }}>
-                <label style={{ fontSize: "0.65rem", color: "#b89b72", letterSpacing: "1px", textTransform: "uppercase" }}>Coupon Code</label>
-                <input
-                  type="text"
-                  placeholder="WELCOME20 or SERENITY10"
-                  value={couponCode}
-                  onChange={(e) => setCouponCode(e.target.value)}
-                  style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.08)", borderRadius: "8px", color: "#f5f0e1", padding: "0.8rem", outline: "none" }}
-                />
+            {!dateError && (
+              <div style={{ display: "flex", alignItems: "center", gap: "0.8rem", marginBottom: "1.4rem", padding: "0.55rem 1rem", background: "rgba(255,255,255,0.02)", borderRadius: 8, border: "1px solid rgba(255,255,255,0.05)", fontSize: "0.85rem" }}>
+                <span style={{ width: 10, height: 10, borderRadius: "50%", backgroundColor: availability === "Available" ? "#2f8f5b" : availability === "Limited Rooms" ? "#e1caa0" : availability === "Checking" ? "rgba(255,255,255,0.3)" : "#ff8a8a" }} />
+                <span>
+                  {availability === "Checking"
+                    ? "Checking availability…"
+                    : availability === "Sold Out"
+                    ? "Fully booked on these dates"
+                    : `Available${availableCount ? ` (${availableCount} left)` : ""}. The resort confirms every booking.`}
+                </span>
               </div>
-              <button
-                type="button"
-                onClick={handleApplyCoupon}
-                style={{ background: "transparent", border: "1px solid rgba(184,155,114,0.4)", color: "#b89b72", padding: "0.8rem 1.5rem", borderRadius: "8px", fontSize: "0.75rem", textTransform: "uppercase", letterSpacing: "1px", cursor: "pointer" }}
-              >
-                Apply Coupon
-              </button>
-            </div>
-            {couponStatus && (
-              <p style={{ fontSize: "0.8rem", color: couponStatus.includes("applied") ? "#b89b72" : "#ffbaba", marginTop: "-1.5rem", marginBottom: "2rem" }}>
-                {couponStatus}
-              </p>
             )}
 
-            {/* Cost Breakdown Sheet */}
-            <div style={{ padding: "1.5rem", background: "rgba(184, 155, 114, 0.06)", border: "1px solid rgba(184, 155, 114, 0.15)", borderRadius: "12px", marginBottom: "2rem", display: "flex", flexDirection: "column", gap: "0.5rem", fontSize: "0.82rem" }}>
-              <div style={{ display: "flex", justifyContent: "space-between" }}><span>Subtotal (Cottage Rate):</span><span>${roomCost}.00</span></div>
-              <div style={{ display: "flex", justifyContent: "space-between" }}><span>GST (18%):</span><span>${gstAmount}.00</span></div>
-              <div style={{ display: "flex", justifyContent: "space-between" }}><span>Luxury/Tourism Tax (5%):</span><span>${taxAmount}.00</span></div>
-              {discountAmount > 0 && (
-                <div style={{ display: "flex", justifyContent: "space-between", color: "#b89b72" }}><span>Applied Coupon Discount:</span><span>-${discountAmount}.00</span></div>
+            <div style={{ padding: "1.3rem", background: "rgba(184, 155, 114, 0.06)", border: "1px solid rgba(184, 155, 114, 0.18)", borderRadius: 12, marginBottom: "1.6rem", display: "flex", flexDirection: "column", gap: "0.5rem", fontSize: "0.85rem" }}>
+              {guestError || dateError ? (
+                <span style={{ color: "#ffcaca" }}>{dateError || guestError}</span>
+              ) : (
+                <>
+                  <Row k={`${inr(rate || 0)} × ${nights} night${nights > 1 ? "s" : ""} (${guests} guests)`} v={inr(total)} />
+                  <Row k="GST and breakfast" v="Included" />
+                  <div style={{ borderTop: "1px solid rgba(255,255,255,0.08)", paddingTop: "0.5rem", fontSize: "1.05rem" }}>
+                    <Row k="Total" v={inr(total)} strong />
+                  </div>
+                  <Row k="50% advance to confirm" v={inr(advance)} />
+                </>
               )}
-              <div style={{ display: "flex", justifyContent: "space-between", borderTop: "1px solid rgba(255,255,255,0.08)", paddingTop: "0.5rem", fontSize: "1.1rem", color: "#b89b72", fontWeight: 600 }}>
-                <span>Grand Total:</span><span>${totalPrice}.00 USD</span>
-              </div>
             </div>
 
             <div style={{ display: "flex", justifyContent: "flex-end" }}>
               <MagneticButton onClick={handleNext}>
-                <button disabled={availability === "Sold Out" || availability === "Checking"} className="button" style={{ padding: "0.9rem 2.5rem", borderRadius: "50px", opacity: (availability === "Sold Out" || availability === "Checking") ? 0.5 : 1 }}>Next Step</button>
-              </MagneticButton>
-            </div>
-          </div>
-        )}
-
-        {/* STEP 2: Guest Details Profile */}
-        {step === 2 && (
-          <div>
-            <h2 style={{ fontSize: "1.8rem", fontWeight: 300, marginBottom: "1.5rem" }}>Guest Credentials</h2>
-
-            <div style={{ display: "flex", flexDirection: "column", gap: "1.2rem", marginBottom: "2rem" }}>
-              <div style={{ display: "flex", flexDirection: "column", gap: "0.4rem" }}>
-                <label style={{ fontSize: "0.65rem", color: "#b89b72", letterSpacing: "1px", textTransform: "uppercase" }}>Full Name</label>
-                <input
-                  type="text"
-                  placeholder="Arjun Mehta"
-                  value={guestName}
-                  onChange={(e) => setGuestName(e.target.value)}
-                  style={{ background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.1)", borderRadius: "8px", color: "#f5f0e1", padding: "0.8rem", outline: "none" }}
-                />
-              </div>
-
-              <div className="wizard-grid-2col" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1.5rem" }}>
-                <div style={{ display: "flex", flexDirection: "column", gap: "0.4rem" }}>
-                  <label style={{ fontSize: "0.65rem", color: "#b89b72", letterSpacing: "1px", textTransform: "uppercase" }}>Email Address</label>
-                  <input
-                    type="email"
-                    placeholder="arjun@example.com"
-                    value={guestEmail}
-                    onChange={(e) => setGuestEmail(e.target.value)}
-                    style={{ background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.1)", borderRadius: "8px", color: "#f5f0e1", padding: "0.8rem", outline: "none" }}
-                  />
-                </div>
-                <div style={{ display: "flex", flexDirection: "column", gap: "0.4rem" }}>
-                  <label style={{ fontSize: "0.65rem", color: "#b89b72", letterSpacing: "1px", textTransform: "uppercase" }}>Mobile Number</label>
-                  <input
-                    type="tel"
-                    placeholder="+91 98765 43210"
-                    value={guestPhone}
-                    onChange={(e) => setGuestPhone(e.target.value)}
-                    style={{ background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.1)", borderRadius: "8px", color: "#f5f0e1", padding: "0.8rem", outline: "none" }}
-                  />
-                </div>
-              </div>
-
-              <div className="wizard-grid-2col" style={{ display: "grid", gridTemplateColumns: "1.8fr 1fr", gap: "1.5rem" }}>
-                <div style={{ display: "flex", flexDirection: "column", gap: "0.4rem" }}>
-                  <label style={{ fontSize: "0.65rem", color: "#b89b72", letterSpacing: "1px", textTransform: "uppercase" }}>Address (City/State)</label>
-                  <input
-                    type="text"
-                    placeholder="Dharamshala, Himachal Pradesh"
-                    value={guestAddress}
-                    onChange={(e) => setGuestAddress(e.target.value)}
-                    style={{ background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.1)", borderRadius: "8px", color: "#f5f0e1", padding: "0.8rem", outline: "none" }}
-                  />
-                </div>
-                <div style={{ display: "flex", flexDirection: "column", gap: "0.4rem" }}>
-                  <label style={{ fontSize: "0.65rem", color: "#b89b72", letterSpacing: "1px", textTransform: "uppercase" }}>Country</label>
-                  <input
-                    type="text"
-                    value={guestCountry}
-                    onChange={(e) => setGuestCountry(e.target.value)}
-                    style={{ background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.1)", borderRadius: "8px", color: "#f5f0e1", padding: "0.8rem", outline: "none" }}
-                  />
-                </div>
-              </div>
-
-              <div style={{ display: "flex", flexDirection: "column", gap: "0.4rem" }}>
-                <label style={{ fontSize: "0.65rem", color: "#b89b72", letterSpacing: "1px", textTransform: "uppercase" }}>Special Requests</label>
-                <textarea
-                  placeholder="Allergies, high floor preferences, extra towels..."
-                  value={specialRequest}
-                  onChange={(e) => setSpecialRequest(e.target.value)}
-                  style={{ background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.1)", borderRadius: "8px", color: "#f5f0e1", padding: "0.8rem", outline: "none", minHeight: "80px", resize: "none" }}
-                />
-              </div>
-            </div>
-
-            <div style={{ display: "flex", justifyContent: "space-between" }}>
-              <button
-                onClick={handleBack}
-                style={{ background: "transparent", border: "1px solid rgba(245, 240, 225, 0.2)", borderRadius: "50px", color: "rgba(245, 240, 225, 0.8)", padding: "0.9rem 2rem", fontSize: "0.8rem", letterSpacing: "1px", cursor: "pointer" }}
-              >
-                Back
-              </button>
-              <MagneticButton onClick={handleNext}>
-                <button className="button" style={{ padding: "0.9rem 2.5rem", borderRadius: "50px" }}>Next Step</button>
-              </MagneticButton>
-            </div>
-          </div>
-        )}
-
-        {/* STEP 3: Razorpay Payment Checkout */}
-        {step === 3 && (
-          <div>
-            <h2 style={{ fontSize: "1.8rem", fontWeight: 300, marginBottom: "1.5rem" }}>Secure Checkout</h2>
-
-            <div style={{ padding: "1.2rem", background: "rgba(255,255,255,0.03)", borderRadius: "10px", border: "1px solid rgba(255,255,255,0.05)", display: "flex", flexDirection: "column", gap: "0.5rem", marginBottom: "2rem", fontSize: "0.82rem" }}>
-              <div style={{ display: "flex", justifyContent: "space-between" }}><span>Cottage Tier:</span><span style={{ fontWeight: 600 }}>{roomType}</span></div>
-              <div style={{ display: "flex", justifyContent: "space-between" }}><span>Stay Duration:</span><span>{checkIn} to {checkOut} ({nights} nights)</span></div>
-              <div style={{ display: "flex", justifyContent: "space-between" }}><span>Guest:</span><span>{guestName} ({guestEmail})</span></div>
-              <div style={{ display: "flex", justifyContent: "space-between", marginTop: "0.5rem", borderTop: "1px solid rgba(255,255,255,0.05)", paddingTop: "0.5rem", fontSize: "1rem" }}><span style={{ color: "#b89b72", fontWeight: 600 }}>Net Total Paid:</span><span style={{ color: "#b89b72", fontWeight: 600 }}>${totalPrice}.00 USD</span></div>
-            </div>
-
-            <div style={{ padding: "2rem", background: "rgba(184, 155, 114, 0.08)", border: "1px solid rgba(184, 155, 114, 0.2)", borderRadius: "12px", textAlign: "center", marginBottom: "2.5rem" }}>
-              <p style={{ margin: "0 0 1rem 0", fontSize: "0.9rem", color: "rgba(245,240,225,0.8)" }}>
-                Secure Payment powered by **Razorpay Gateway**
-              </p>
-              <span style={{ fontSize: "0.75rem", color: "rgba(245,240,225,0.5)" }}>
-                Supports UPI, Paytm, PhonePe, GPay, Credit/Debit Cards, and Net Banking.
-              </span>
-            </div>
-
-            <div style={{ display: "flex", justifyContent: "space-between" }}>
-              <button
-                disabled={isProcessing}
-                onClick={handleBack}
-                style={{ background: "transparent", border: "1px solid rgba(245, 240, 225, 0.2)", borderRadius: "50px", color: "rgba(245, 240, 225, 0.8)", padding: "0.9rem 2rem", fontSize: "0.8rem", letterSpacing: "1px", cursor: "pointer" }}
-              >
-                Back
-              </button>
-              <MagneticButton onClick={handlePaymentSubmit}>
-                <button 
-                  disabled={isProcessing}
-                  className="button" 
-                  style={{ padding: "0.9rem 2.5rem", borderRadius: "50px", backgroundColor: "#b89b72", color: "#111111", fontWeight: 600 }}
-                >
-                  {isProcessing ? "Opening Razorpay..." : "Authorize Payment"}
+                <button className="button" style={{ padding: "0.9rem 2.5rem", borderRadius: 50, opacity: dateError || guestError || availability === "Sold Out" ? 0.5 : 1 }}>
+                  Next Step
                 </button>
               </MagneticButton>
             </div>
           </div>
         )}
 
-        {/* STEP 4: Success Screen */}
-        {step === 4 && (
-          <div style={{ textAlign: "center", padding: "1rem 0" }}>
-            <div style={{ width: "80px", height: "80px", borderRadius: "50%", border: "2px solid #b89b72", display: "flex", justifyContent: "center", alignItems: "center", margin: "0 auto 1.5rem auto" }}>
-              <span style={{ fontSize: "2.5rem", color: "#b89b72" }}>✓</span>
+        {/* STEP 2: guest details */}
+        {step === 2 && (
+          <div>
+            <h2 style={{ fontSize: "1.8rem", fontWeight: 300, margin: "0 0 1.4rem" }}>Guest Details</h2>
+            <div style={{ display: "flex", flexDirection: "column", gap: "1.1rem", marginBottom: "1.8rem" }}>
+              <label style={{ display: "flex", flexDirection: "column", gap: "0.4rem" }}>
+                <span style={labelStyle}>Full Name *</span>
+                <input type="text" autoComplete="name" value={guestName} onChange={(e) => setGuestName(e.target.value)} style={fieldStyle} />
+              </label>
+              <div className="wizard-grid-2col" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1.2rem" }}>
+                <label style={{ display: "flex", flexDirection: "column", gap: "0.4rem" }}>
+                  <span style={labelStyle}>Mobile Number *</span>
+                  <input type="tel" autoComplete="tel" placeholder="+91" value={guestPhone} onChange={(e) => setGuestPhone(e.target.value)} style={fieldStyle} />
+                </label>
+                <label style={{ display: "flex", flexDirection: "column", gap: "0.4rem" }}>
+                  <span style={labelStyle}>Email *</span>
+                  <input type="email" autoComplete="email" value={guestEmail} onChange={(e) => setGuestEmail(e.target.value)} style={fieldStyle} />
+                </label>
+              </div>
+              <label style={{ display: "flex", flexDirection: "column", gap: "0.4rem" }}>
+                <span style={labelStyle}>City</span>
+                <input type="text" autoComplete="address-level2" value={guestCity} onChange={(e) => setGuestCity(e.target.value)} style={fieldStyle} />
+              </label>
+              <label style={{ display: "flex", flexDirection: "column", gap: "0.4rem" }}>
+                <span style={labelStyle}>Special Requests</span>
+                <textarea
+                  placeholder="Arrival time, birthday or anniversary, extra bed, food preferences…"
+                  value={specialRequest}
+                  onChange={(e) => setSpecialRequest(e.target.value)}
+                  style={{ ...fieldStyle, minHeight: 80, resize: "vertical" }}
+                />
+              </label>
             </div>
-
-            <h2 style={{ fontSize: "2rem", fontWeight: 300, color: "#f5f0e1", marginBottom: "0.5rem" }}>Sanctuary Secured</h2>
-            <p style={{ color: "rgba(245, 240, 225, 0.6)", fontSize: "0.9rem", maxWidth: "450px", margin: "0 auto 2rem auto", lineHeight: "1.6" }}>
-              Your reservation is confirmed. Automated confirmation alerts, invoice PDFs, and WhatsApp boarding messages have been dispatched.
-            </p>
-
-            {/* Receipt Summary */}
-            <div style={{ maxWidth: "420px", margin: "0 auto 2.5rem auto", padding: "1.2rem", background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.05)", borderRadius: "10px", textAlign: "left", fontSize: "0.8rem", display: "flex", flexDirection: "column", gap: "0.4rem" }}>
-              <div style={{ display: "flex", justifyContent: "space-between" }}><span>Booking ID:</span><span style={{ fontWeight: 600, color: "#b89b72" }}>{bookingId}</span></div>
-              <div style={{ display: "flex", justifyContent: "space-between" }}><span>Reservation ID:</span><span>RES-8724-{bookingId.split("-")[2]}</span></div>
-              <div style={{ display: "flex", justifyContent: "space-between" }}><span>Invoice Number:</span><span>INV-8724-{bookingId.split("-")[2]}</span></div>
-              <div style={{ display: "flex", justifyContent: "space-between" }}><span>Cottage Room:</span><span>{roomType}</span></div>
-              <div style={{ display: "flex", justifyContent: "space-between" }}><span>Total Paid:</span><span>${totalPrice}.00 USD</span></div>
-            </div>
-
-            <div style={{ display: "flex", flexDirection: "column", gap: "1rem", maxWidth: "300px", margin: "0 auto" }}>
-              <button
-                onClick={handleDownloadInvoice}
-                className="button"
-                style={{
-                  borderRadius: "50px",
-                  backgroundColor: "#b89b72",
-                  color: "#111",
-                  padding: "0.9rem",
-                  fontSize: "0.75rem",
-                  letterSpacing: "2px",
-                  textTransform: "uppercase",
-                  fontWeight: 600,
-                  width: "100%",
-                }}
-              >
-                Download PDF Invoice
+            <div style={{ display: "flex", justifyContent: "space-between" }}>
+              <button onClick={handleBack} style={{ background: "transparent", border: "1px solid rgba(245, 240, 225, 0.25)", borderRadius: 50, color: "rgba(245, 240, 225, 0.85)", padding: "0.9rem 2rem", fontSize: "0.8rem", cursor: "pointer" }}>
+                Back
               </button>
+              <MagneticButton onClick={handleNext}>
+                <button className="button" style={{ padding: "0.9rem 2.5rem", borderRadius: 50 }}>Review</button>
+              </MagneticButton>
+            </div>
+          </div>
+        )}
 
+        {/* STEP 3: review and send */}
+        {step === 3 && (
+          <div>
+            <h2 style={{ fontSize: "1.8rem", fontWeight: 300, margin: "0 0 1.4rem" }}>Review & Send</h2>
+            <div style={{ padding: "1.2rem", background: "rgba(255,255,255,0.03)", borderRadius: 10, border: "1px solid rgba(255,255,255,0.06)", display: "flex", flexDirection: "column", gap: "0.5rem", marginBottom: "1.4rem", fontSize: "0.85rem" }}>
+              <Row k="Room" v={`${roomType} · ${activeOption}`} />
+              <Row k="Check-in" v={`${nice(checkIn)}, ${POLICY.checkIn}`} />
+              <Row k="Check-out" v={`${nice(checkOut)}, ${POLICY.checkOut}`} />
+              <Row k="Guests" v={`${adults} adult(s), ${children} child(ren)`} />
+              <Row k="Guest" v={`${guestName} · ${guestPhone}`} />
+              <div style={{ borderTop: "1px solid rgba(255,255,255,0.06)", paddingTop: "0.5rem", marginTop: "0.3rem", fontSize: "1rem" }}>
+                <Row k={`Total for ${nights} night${nights > 1 ? "s" : ""} (incl. GST)`} v={inr(total)} strong />
+              </div>
+              <Row k="50% advance to confirm" v={inr(advance)} />
+            </div>
+            <p style={{ fontSize: "0.8rem", color: "rgba(245,240,225,0.65)", lineHeight: 1.6, margin: "0 0 1.6rem" }}>
+              Your request goes to the resort on WhatsApp. They will confirm availability and send payment details for the advance. {POLICY.cancellation}
+            </p>
+            <div style={{ display: "flex", justifyContent: "space-between", gap: "1rem", flexWrap: "wrap" }}>
+              <button disabled={isProcessing} onClick={handleBack} style={{ background: "transparent", border: "1px solid rgba(245, 240, 225, 0.25)", borderRadius: 50, color: "rgba(245, 240, 225, 0.85)", padding: "0.9rem 2rem", fontSize: "0.8rem", cursor: "pointer" }}>
+                Back
+              </button>
               <button
-                onClick={handleClose}
-                style={{
-                  borderRadius: "50px",
-                  backgroundColor: "transparent",
-                  border: "1px solid rgba(245, 240, 225, 0.2)",
-                  color: "rgba(245, 240, 225, 0.8)",
-                  padding: "0.9rem",
-                  fontSize: "0.75rem",
-                  letterSpacing: "2px",
-                  textTransform: "uppercase",
-                  cursor: "pointer",
-                  transition: "all 0.3s ease",
-                  width: "100%",
-                }}
-                onMouseEnter={(e) => {
-                  e.currentTarget.style.borderColor = "#f5f0e1";
-                  e.currentTarget.style.color = "#f5f0e1";
-                }}
-                onMouseLeave={(e) => {
-                  e.currentTarget.style.borderColor = "rgba(245, 240, 225, 0.2)";
-                  e.currentTarget.style.color = "rgba(245, 240, 225, 0.8)";
-                }}
+                disabled={isProcessing}
+                onClick={handleSendRequest}
+                className="button"
+                style={{ padding: "0.9rem 2.2rem", borderRadius: 50, backgroundColor: GOLD, color: "#111111", fontWeight: 600 }}
               >
-                Finish
+                {isProcessing ? "Sending…" : "Send Booking Request on WhatsApp"}
+              </button>
+            </div>
+            <p style={{ fontSize: "0.78rem", color: "rgba(245,240,225,0.55)", margin: "1.4rem 0 0", textAlign: "center" }}>
+              Prefer to pay online now?{" "}
+              <a href={resort.bookingUrl} target="_blank" rel="noopener" style={{ color: GOLD }}>
+                Book on our secure booking page
+              </a>
+            </p>
+          </div>
+        )}
+
+        {/* STEP 4: sent */}
+        {step === 4 && (
+          <div style={{ textAlign: "center", padding: "0.5rem 0" }}>
+            <div style={{ width: 76, height: 76, borderRadius: "50%", border: `2px solid ${GOLD}`, display: "flex", justifyContent: "center", alignItems: "center", margin: "0 auto 1.4rem" }}>
+              <span style={{ fontSize: "2.3rem", color: GOLD }}>✓</span>
+            </div>
+            <h2 style={{ fontSize: "1.9rem", fontWeight: 300, color: CREAM, margin: "0 0 0.6rem" }}>Booking Request Ready</h2>
+            <p style={{ color: "rgba(245, 240, 225, 0.7)", fontSize: "0.9rem", maxWidth: 460, margin: "0 auto 1.6rem", lineHeight: 1.65 }}>
+              WhatsApp has opened with your booking details. Press <strong>Send</strong> there. The resort will confirm your room and share how to pay the {inr(advance)} advance.
+            </p>
+            {requestId && (
+              <p style={{ fontSize: "0.85rem", margin: "0 0 1.4rem" }}>
+                Request ID: <strong style={{ color: GOLD }}>{requestId}</strong>
+              </p>
+            )}
+            <div style={{ display: "flex", flexDirection: "column", gap: "0.8rem", maxWidth: 320, margin: "0 auto" }}>
+              <a href={waLink(whatsappText(requestId))} target="_blank" rel="noopener" className="button" style={{ borderRadius: 50, backgroundColor: GOLD, color: "#111", padding: "0.9rem", fontSize: "0.75rem", letterSpacing: "1px", textTransform: "uppercase", fontWeight: 600, textDecoration: "none" }}>
+                Open WhatsApp again
+              </a>
+              <a href={`tel:${resort.phoneIntl}`} style={{ color: CREAM, fontSize: "0.85rem" }}>
+                Or call {resort.phoneDisplay}
+              </a>
+              <button onClick={handleClose} style={{ marginTop: "0.6rem", borderRadius: 50, backgroundColor: "transparent", border: "1px solid rgba(245, 240, 225, 0.25)", color: "rgba(245, 240, 225, 0.85)", padding: "0.9rem", fontSize: "0.75rem", letterSpacing: "2px", textTransform: "uppercase", cursor: "pointer" }}>
+                Done
               </button>
             </div>
           </div>

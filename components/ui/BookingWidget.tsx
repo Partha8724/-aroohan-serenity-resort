@@ -1,4 +1,10 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
+
+const dayFromToday = (n: number) => {
+  const d = new Date();
+  d.setDate(d.getDate() + n);
+  return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().split("T")[0];
+};
 import { MagneticButton } from "./MagneticButton";
 
 interface BookingWidgetProps {
@@ -6,9 +12,15 @@ interface BookingWidgetProps {
 }
 
 export const BookingWidget: React.FC<BookingWidgetProps> = ({ onCheckAvailability }) => {
-  const [checkIn, setCheckIn] = useState("2026-06-10");
-  const [checkOut, setCheckOut] = useState("2026-06-15");
+  const [checkIn, setCheckIn] = useState("");
+  const [checkOut, setCheckOut] = useState("");
   const [guests, setGuests] = useState("2");
+
+  // Default to tomorrow -> day after (set on the client so the dates are always current)
+  useEffect(() => {
+    setCheckIn(dayFromToday(1));
+    setCheckOut(dayFromToday(2));
+  }, []);
 
   const handleCheck = () => {
     if (onCheckAvailability) {
@@ -118,7 +130,9 @@ export const BookingWidget: React.FC<BookingWidgetProps> = ({ onCheckAvailabilit
           <option style={{ background: "#111" }} value="1">1 Guest</option>
           <option style={{ background: "#111" }} value="2">2 Guests</option>
           <option style={{ background: "#111" }} value="3">3 Guests</option>
-          <option style={{ background: "#111" }} value="4">4+ Guests</option>
+          <option style={{ background: "#111" }} value="4">4 Guests</option>
+          <option style={{ background: "#111" }} value="5">5 Guests</option>
+          <option style={{ background: "#111" }} value="6">6 Guests</option>
         </select>
       </div>
 
