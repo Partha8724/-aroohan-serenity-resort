@@ -54,7 +54,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onReserveClick }) => {
         </div>
 
         <nav className="desktop-nav" style={{ display: "flex", gap: "2rem", alignItems: "center" }}>
-          {["Home", "Experience", "Suites", "Arowana", "Contact"].map((item) => (
+          {["Home", "Experience", "Suites", "Arowana", "Events", "Contact"].map((item) => (
             <MagneticButton
               key={item}
               data-cursor="Go"
@@ -156,7 +156,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onReserveClick }) => {
           transform: mobileMenuOpen ? "translateY(0)" : "translateY(-100%)",
         }}
       >
-        {["Home", "Experience", "Suites", "Arowana", "Contact"].map((item) => (
+        {["Home", "Experience", "Suites", "Arowana", "Events", "Contact"].map((item) => (
           <a
             key={item}
             href={`#${item.toLowerCase()}`}

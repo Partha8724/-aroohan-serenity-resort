@@ -6,6 +6,7 @@ import * as THREE from "three";
 import { Text, Image as DreiImage } from "@react-three/drei";
 import gsap from "gsap";
 import { ROOM_CATALOG, POLICY, inr, roomOptions } from "../../lib/roomCatalog";
+import { waLink } from "../../lib/resort";
 
 const GOLD = "#b89b72";
 const CREAM = "#f5f0e1";
@@ -80,7 +81,7 @@ const RoomCard: React.FC<CardProps> = ({ room, index, focus, total, spacing, onC
       )}
 
       <Suspense fallback={null}>
-      <Text font={FONT_BOLD} position={[0, -0.12, 0.06]} fontSize={0.165} color={CREAM} anchorX="center" anchorY="middle" maxWidth={2}>
+      <Text font={FONT_BOLD} position={[0, -0.14, 0.06]} fontSize={room.name.length > 18 ? 0.13 : 0.165} color={CREAM} anchorX="center" anchorY="middle" maxWidth={2}>
         {room.name.toUpperCase()}
       </Text>
       <Text font={FONT_BOLD} position={[0, -0.5, 0.06]} fontSize={0.14} color={room.theme || GOLD} anchorX="center" anchorY="middle">
@@ -120,45 +121,68 @@ const Carousel = ({ rooms, focus, setFocus, onOpen }) => {
   );
 };
 
+// Units with identical rates are shown together, e.g. "Gaia 1, Gaia 2, Gaia 3, Gaia 4"
+const rateGroups = (room: any) => {
+  const opts = roomOptions(room);
+  const groups: { label: string; rates: any[] }[] = [];
+  opts.forEach((opt) => {
+    const rates = room.rates.filter((r: any) => r.option === opt);
+    const sig = JSON.stringify(rates.map((r: any) => [r.guests, r.price]));
+    const g = groups.find((x: any) => x.sig === sig) as any;
+    if (g) g.label += `, ${opt}`;
+    else groups.push({ label: opt, rates, sig } as any);
+  });
+  return groups;
+};
+
 // ---------------------------------------------------------------------------
-// Room details modal (photos, info, all rates incl. GST)
+// Category popup: photos, every villa / room inside it with rates and Book buttons
 // ---------------------------------------------------------------------------
 interface TourProps {
   room: any;
   onClose: () => void;
-  onBookNow?: (roomType: string) => void;
+  onBookNow?: (roomType: string, unit?: string) => void;
 }
 
 const RoomDetailsModal: React.FC<TourProps> = ({ room, onClose, onBookNow }) => {
   const containerRef = useRef<HTMLDivElement>(null);
+  const sheetRef = useRef<HTMLDivElement>(null);
   const images = room.images && room.images.length > 0 ? room.images : ["/img/river-sunset.jpg"];
-  const [activeImage, setActiveImage] = useState(images[0]);
-  const [matrix, setMatrix] = useState<any[]>([]);
-  const options = roomOptions(room);
+  const [active, setActive] = useState(0);
+  const units = room.unitList && room.unitList.length ? room.unitList : (room.units || []).map((n: string) => ({ id: n, name: n, rates: room.rates.filter((r: any) => r.option === n) }));
 
   useEffect(() => {
     document.body.style.overflow = "hidden";
-    gsap.fromTo(containerRef.current, { opacity: 0 }, { opacity: 1, duration: 0.45, ease: "power2.out" });
+    const lenis = (window as any).lenis;
+    lenis?.stop?.();
+    const tl = gsap.timeline();
+    tl.fromTo(containerRef.current, { opacity: 0 }, { opacity: 1, duration: 0.4, ease: "power2.out" })
+      .fromTo(sheetRef.current, { y: 60, opacity: 0, scale: 0.97 }, { y: 0, opacity: 1, scale: 1, duration: 0.7, ease: "power4.out" }, "-=0.2")
+      .fromTo(".unit-card", { y: 30, opacity: 0 }, { y: 0, opacity: 1, stagger: 0.08, duration: 0.6, ease: "power3.out" }, "-=0.35");
 
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && handleClose();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") handleClose();
+      if (e.key === "ArrowRight") setActive((i) => (i + 1) % images.length);
+      if (e.key === "ArrowLeft") setActive((i) => (i - 1 + images.length) % images.length);
+    };
     window.addEventListener("keydown", onKey);
-
-    fetch(`/api/rooms/availability?roomType=${encodeURIComponent(room.name)}`)
-      .then((r) => r.json())
-      .then((data) => data.success && data.matrix && setMatrix(data.matrix))
-      .catch(() => {});
-
+    const auto = setInterval(() => setActive((i) => (i + 1) % images.length), 5000);
     return () => {
       document.body.style.overflow = "";
+      lenis?.start?.();
       window.removeEventListener("keydown", onKey);
+      clearInterval(auto);
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [room.name]);
 
   const handleClose = () => {
-    gsap.to(containerRef.current, { opacity: 0, duration: 0.35, ease: "power2.in", onComplete: onClose });
+    gsap.to(containerRef.current, { opacity: 0, duration: 0.3, ease: "power2.in", onComplete: onClose });
   };
-
-  const amenities = room.amenities && room.amenities.length > 0 ? room.amenities : [];
+  const book = (unit?: string) => {
+    handleClose();
+    if (onBookNow) setTimeout(() => onBookNow(room.name, unit), 350);
+  };
 
   return (
     <div
@@ -168,233 +192,493 @@ const RoomDetailsModal: React.FC<TourProps> = ({ room, onClose, onBookNow }) => 
       aria-label={room.name}
       onClick={(e) => e.target === e.currentTarget && handleClose()}
       className="room-modal-overlay"
-      style={{
-        position: "fixed",
-        inset: 0,
-        zIndex: 9999,
-        backgroundColor: "rgba(10, 10, 10, 0.96)",
-        backdropFilter: "blur(20px)",
-        WebkitBackdropFilter: "blur(20px)",
-        display: "flex",
-        justifyContent: "center",
-        alignItems: "center",
-        padding: "2rem",
-        color: CREAM,
-      }}
+      data-lenis-prevent
     >
-      <div
-        className="portfolio-card glass"
-        style={{
-          width: "100%",
-          maxWidth: "1100px",
-          backgroundColor: "rgba(255, 255, 255, 0.02)",
-          border: "1px solid rgba(184, 155, 114, 0.2)",
-          borderRadius: "24px",
-          display: "grid",
-          gridTemplateColumns: "minmax(0, 1.05fr) minmax(0, 1fr)",
-          overflow: "hidden",
-          boxShadow: "0 40px 100px rgba(0, 0, 0, 0.9)",
-          position: "relative",
-          maxHeight: "90vh",
-        }}
-      >
-        {/* Close */}
-        <button
-          onClick={handleClose}
-          aria-label="Close"
-          style={{
-            position: "absolute",
-            top: 14,
-            right: 14,
-            zIndex: 20,
-            width: 40,
-            height: 40,
-            borderRadius: "50%",
-            border: "1px solid rgba(245,240,225,0.25)",
-            background: "rgba(10,10,10,0.6)",
-            color: CREAM,
-            fontSize: "1rem",
-            cursor: "pointer",
-          }}
-        >
+      <div ref={sheetRef} className="room-sheet glass">
+        <button onClick={handleClose} aria-label="Close" className="sheet-close">
           ✕
         </button>
 
-        {/* Left: photos */}
-        <div className="media-window" style={{ position: "relative", width: "100%", height: "100%", minHeight: "480px", overflow: "hidden", backgroundColor: "#000" }}>
-          <img src={activeImage} alt={room.name} className="hover-zoom-media" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
-
-          {room.imagesAreGeneral && (
-            <span style={{ position: "absolute", top: 16, left: 16, fontSize: "0.7rem", background: "rgba(10,10,10,0.6)", padding: "0.3rem 0.7rem", borderRadius: 50, color: "rgba(245,240,225,0.85)" }}>
-              Resort photos
+        {/* Photo slider */}
+        <div className="sheet-gallery">
+          {images.map((img: string, i: number) => (
+            <img key={img + i} src={img} alt={`${room.name} photo ${i + 1}`} className={`gallery-img ${i === active ? "is-active" : ""}`} />
+          ))}
+          <div className="gallery-shade" />
+          {room.imagesAreGeneral && <span className="gallery-tag">Resort photos</span>}
+          <div className="gallery-title">
+            <span className="eyebrow">
+              {units.length} {units.length === 1 ? "unit" : "units"} · up to {room.maxGuests} guests
             </span>
-          )}
-
+            <h2>{room.name}</h2>
+            <p>
+              From <strong>{inr(room.price)}</strong> / night · incl. GST & breakfast
+            </p>
+          </div>
           {images.length > 1 && (
-            <div style={{ position: "absolute", bottom: 20, left: 20, display: "flex", gap: 8, zIndex: 12, background: "rgba(10,10,10,0.5)", padding: 6, borderRadius: 10, backdropFilter: "blur(5px)" }}>
-              {images.map((img: string, i: number) => (
-                <button
-                  key={i}
-                  onMouseEnter={() => setActiveImage(img)}
-                  onClick={() => setActiveImage(img)}
-                  aria-label={`Photo ${i + 1}`}
-                  style={{
-                    width: 54,
-                    height: 54,
-                    padding: 0,
-                    borderRadius: 6,
-                    overflow: "hidden",
-                    cursor: "pointer",
-                    border: activeImage === img ? `2px solid ${GOLD}` : "1px solid rgba(255,255,255,0.3)",
-                    background: "none",
-                  }}
-                >
-                  <img src={img} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
-                </button>
+            <div className="gallery-dots">
+              {images.map((_: string, i: number) => (
+                <button key={i} aria-label={`Photo ${i + 1}`} className={i === active ? "on" : ""} onClick={() => setActive(i)} />
               ))}
             </div>
           )}
         </div>
 
-        {/* Right: details */}
-        <div className="details-sheet" style={{ padding: "2.5rem 2.2rem", display: "flex", flexDirection: "column", gap: "1.4rem", overflowY: "auto", minWidth: 0 }}>
-          <div>
-            <span style={{ fontSize: "0.7rem", color: GOLD, fontWeight: 600, letterSpacing: "3px", textTransform: "uppercase" }}>
-              {(room.units || []).length} units · up to {room.maxGuests} guests
-            </span>
-            <h2 style={{ fontSize: "1.9rem", fontWeight: 300, color: CREAM, margin: "0.4rem 0 0.8rem", lineHeight: 1.2 }}>{room.name}</h2>
-            <p style={{ color: "rgba(245, 240, 225, 0.72)", fontSize: "0.9rem", lineHeight: 1.65, margin: 0 }}>{room.fullDesc || room.desc}</p>
+        <div className="sheet-body">
+          <p className="sheet-desc">{room.fullDesc || room.desc}</p>
+
+          {/* Units inside this category */}
+          <div className="unit-grid">
+            {units.map((u: any, i: number) => {
+              const photo = (u.images && u.images[0]) || images[i % images.length];
+              return (
+                <div key={u.id || u.name} className="unit-card">
+                  <div className="unit-photo">
+                    <img src={photo} alt={u.name} loading="lazy" />
+                    <span className="unit-from">From {inr(Math.min(...u.rates.map((r: any) => r.price)))}</span>
+                  </div>
+                  <div className="unit-info">
+                    <div className="unit-name">{u.name}</div>
+                    {u.note && <div className="unit-note">{u.note}</div>}
+                    <ul className="unit-rates">
+                      {u.rates.map((r: any) => (
+                        <li key={r.guests}>
+                          <span>{r.guests} guests</span>
+                          <strong>{inr(r.price)}</strong>
+                        </li>
+                      ))}
+                    </ul>
+                    <button className="unit-book" onClick={() => book(u.name)}>
+                      Book {u.name}
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
           </div>
 
-          {/* Rates table */}
-          <div>
-            <div role="heading" aria-level={3} style={{ fontSize: "0.75rem", color: GOLD, fontWeight: 600, letterSpacing: "2px", textTransform: "uppercase", margin: "0 0 0.6rem" }}>
-              Rates per night (incl. GST & breakfast)
-            </div>
-            <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.85rem" }}>
-              <thead>
-                <tr style={{ color: "rgba(245,240,225,0.55)", textAlign: "left" }}>
-                  <th style={{ fontWeight: 500, padding: "0.4rem 0" }}>Option</th>
-                  <th style={{ fontWeight: 500, padding: "0.4rem 0" }}>Guests</th>
-                  <th style={{ fontWeight: 500, padding: "0.4rem 0", textAlign: "right" }}>Rate</th>
-                </tr>
-              </thead>
-              <tbody>
-                {options.map((opt) =>
-                  room.rates
-                    .filter((r) => r.option === opt)
-                    .map((r, i) => (
-                      <tr key={opt + r.guests} style={{ borderTop: "1px solid rgba(245,240,225,0.08)" }}>
-                        <td style={{ padding: "0.5rem 0", color: i === 0 ? CREAM : "rgba(245,240,225,0.35)" }}>{i === 0 ? opt : "〃"}</td>
-                        <td style={{ padding: "0.5rem 0", color: "rgba(245,240,225,0.8)" }}>{r.guests} guests</td>
-                        <td style={{ padding: "0.5rem 0", textAlign: "right", color: GOLD, fontWeight: 600, whiteSpace: "nowrap" }}>{inr(r.price)}</td>
-                      </tr>
-                    ))
-                )}
-              </tbody>
-            </table>
-            <p style={{ fontSize: "0.75rem", color: "rgba(245,240,225,0.55)", margin: "0.6rem 0 0", lineHeight: 1.6 }}>
-              Extra bed {inr(POLICY.extraBed)}. Children are up to {POLICY.childMaxAge} years old; older guests count as adults.
-            </p>
-          </div>
-
-          {/* Policies */}
-          <div className="room-policy-grid" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.6rem 1rem", fontSize: "0.8rem", color: "rgba(245,240,225,0.75)", padding: "0.9rem 0", borderTop: "1px solid rgba(245,240,225,0.1)", borderBottom: "1px solid rgba(245,240,225,0.1)" }}>
-            <div><strong style={{ color: CREAM }}>Check-in:</strong> {room.checkInTime || POLICY.checkIn}</div>
-            <div><strong style={{ color: CREAM }}>Check-out:</strong> {room.checkOutTime || POLICY.checkOut}</div>
-            <div style={{ gridColumn: "1 / -1", fontSize: "0.75rem", color: "rgba(245,240,225,0.6)", lineHeight: 1.6 }}>{POLICY.advance} {POLICY.cancellation}</div>
-          </div>
-
-          {/* Availability */}
-          {matrix.length > 0 && (
+          {/* Policies + amenities */}
+          <div className="sheet-facts">
             <div>
-              <span style={{ fontSize: "0.65rem", color: GOLD, fontWeight: 600, letterSpacing: "1px", textTransform: "uppercase" }}>Next 7 days</span>
-              <div style={{ display: "flex", gap: "0.4rem", marginTop: "0.4rem", overflowX: "auto", paddingBottom: "0.4rem" }}>
-                {matrix.slice(0, 7).map((day, idx) => {
-                  const dateObj = new Date(day.date);
-                  const color = day.status === "Available" ? "#0b3d2e" : day.status === "Limited Rooms" ? "#e1caa0" : "#ffbaba";
-                  const textColor = day.status === "Available" ? CREAM : "#111111";
-                  return (
-                    <div key={idx} style={{ flex: "1 0 auto", minWidth: 46, padding: "0.4rem 0.2rem", background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.05)", borderRadius: 8, display: "flex", flexDirection: "column", alignItems: "center", gap: "0.2rem", fontSize: "0.65rem" }}>
-                      <span style={{ opacity: 0.6 }}>
-                        {dateObj.toLocaleDateString("en-IN", { weekday: "short" })} {dateObj.getDate()}
-                      </span>
-                      <span style={{ padding: "0.1rem 0.3rem", borderRadius: 4, backgroundColor: color, color: textColor, fontWeight: 600, fontSize: "0.55rem" }}>
-                        {day.status === "Available" ? "OPEN" : day.status === "Limited Rooms" ? "FEW" : "FULL"}
-                      </span>
-                    </div>
-                  );
-                })}
-              </div>
+              <div className="facts-title" role="heading" aria-level={3}>Good to know</div>
+              <ul className="facts-list">
+                <li>Check-in {room.checkInTime || POLICY.checkIn}, check-out {room.checkOutTime || POLICY.checkOut}</li>
+                <li>All rates per night, including GST and breakfast</li>
+                <li>Extra bed {inr(POLICY.extraBed)}. Children up to {POLICY.childMaxAge} years</li>
+                <li>{POLICY.advance}</li>
+                <li>{POLICY.cancellation}</li>
+              </ul>
             </div>
-          )}
-
-          {/* Amenities */}
-          <div>
-            <div role="heading" aria-level={3} style={{ fontSize: "0.75rem", color: GOLD, fontWeight: 600, letterSpacing: "2px", textTransform: "uppercase", margin: "0 0 0.6rem" }}>Amenities</div>
-            <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.45rem 1rem" }}>
-              {amenities.map((feat: string, idx: number) => (
-                <li key={idx} style={{ display: "flex", alignItems: "flex-start", gap: "0.5rem", fontSize: "0.78rem", color: "rgba(245, 240, 225, 0.85)" }}>
-                  <span style={{ color: GOLD }}>✦</span>
-                  <span>{feat}</span>
-                </li>
-              ))}
-            </ul>
+            <div>
+              <div className="facts-title" role="heading" aria-level={3}>Amenities</div>
+              <ul className="amenity-list">
+                {(room.amenities || []).map((a: string) => (
+                  <li key={a}>{a}</li>
+                ))}
+              </ul>
+            </div>
           </div>
+        </div>
 
-          <div style={{ display: "flex", gap: "1rem", marginTop: "0.5rem" }}>
-            <button
-              onClick={() => {
-                handleClose();
-                if (onBookNow) setTimeout(() => onBookNow(room.name), 450);
-              }}
-              className="button"
-              style={{ borderRadius: 50, backgroundColor: GOLD, color: "#111111", padding: "0.9rem 1.5rem", fontSize: "0.75rem", letterSpacing: "2px", textTransform: "uppercase", fontWeight: 600, flex: 1.4 }}
-            >
-              Book Now
-            </button>
-            <button
-              onClick={handleClose}
-              className="btn-exit"
-              style={{ borderRadius: 50, backgroundColor: "transparent", border: "1px solid rgba(245, 240, 225, 0.25)", color: "rgba(245, 240, 225, 0.8)", padding: "0.9rem 1.5rem", fontSize: "0.75rem", letterSpacing: "2px", textTransform: "uppercase", cursor: "pointer", flex: 1 }}
-            >
-              Back
-            </button>
+        {/* Sticky book bar */}
+        <div className="sheet-bar">
+          <div className="bar-price">
+            <span>{room.name}</span>
+            <strong>From {inr(room.price)} / night</strong>
           </div>
+          <a
+            className="bar-wa"
+            href={waLink(`Hello Aroohan, I would like to know about the ${room.name} (${units.map((u: any) => u.name).join(", ")}).`)}
+            target="_blank"
+            rel="noopener"
+          >
+            WhatsApp
+          </a>
+          <button className="bar-book" onClick={() => book()}>
+            Book Now
+          </button>
         </div>
       </div>
 
       <style jsx>{`
-        .hover-zoom-media {
-          animation: slowPan 20s infinite alternate ease-in-out;
+        .room-modal-overlay {
+          position: fixed;
+          inset: 0;
+          z-index: 9999;
+          background: rgba(8, 8, 8, 0.9);
+          backdrop-filter: blur(18px);
+          -webkit-backdrop-filter: blur(18px);
+          display: flex;
+          justify-content: center;
+          align-items: center;
+          padding: 2rem;
+          color: #f5f0e1;
         }
-        .btn-exit:hover {
-          border-color: #f5f0e1 !important;
-          color: #f5f0e1 !important;
+        .room-sheet {
+          position: relative;
+          width: 100%;
+          max-width: 1080px;
+          max-height: 92vh;
+          overflow-y: auto;
+          overscroll-behavior: contain;
+          background: rgba(18, 18, 18, 0.97) !important;
+          border: 1px solid rgba(184, 155, 114, 0.22) !important;
+          border-radius: 24px !important;
+          box-shadow: 0 40px 100px rgba(0, 0, 0, 0.9);
         }
-        @keyframes slowPan {
-          0% { transform: scale(1.02); }
-          100% { transform: scale(1.12); }
+        .sheet-close {
+          position: absolute;
+          top: 16px;
+          right: 16px;
+          z-index: 6;
+          width: 42px;
+          height: 42px;
+          border-radius: 50%;
+          border: 1px solid rgba(245, 240, 225, 0.3);
+          background: rgba(10, 10, 10, 0.55);
+          color: #f5f0e1;
+          cursor: pointer;
+          font-size: 1rem;
+        }
+        .sheet-gallery {
+          position: relative;
+          height: min(52vh, 460px);
+          overflow: hidden;
+          border-radius: 24px 24px 0 0;
+          background: #000;
+        }
+        .gallery-img {
+          position: absolute;
+          inset: 0;
+          width: 100%;
+          height: 100%;
+          object-fit: cover;
+          opacity: 0;
+          transform: scale(1.08);
+          transition: opacity 1s ease, transform 6s ease;
+        }
+        .gallery-img.is-active {
+          opacity: 1;
+          transform: scale(1);
+        }
+        .gallery-shade {
+          position: absolute;
+          inset: 0;
+          background: linear-gradient(to top, rgba(10, 10, 10, 0.92) 0%, rgba(10, 10, 10, 0.2) 55%, rgba(10, 10, 10, 0) 75%);
+        }
+        .gallery-tag {
+          position: absolute;
+          top: 18px;
+          left: 18px;
+          font-size: 0.7rem;
+          background: rgba(10, 10, 10, 0.6);
+          padding: 0.3rem 0.75rem;
+          border-radius: 50px;
+          color: rgba(245, 240, 225, 0.85);
+        }
+        .gallery-title {
+          position: absolute;
+          left: 2.2rem;
+          right: 2.2rem;
+          bottom: 2rem;
+        }
+        .eyebrow {
+          font-size: 0.7rem;
+          color: #b89b72;
+          font-weight: 600;
+          letter-spacing: 3px;
+          text-transform: uppercase;
+        }
+        .gallery-title h2 {
+          font-size: clamp(1.8rem, 4vw, 2.8rem) !important;
+          font-weight: 300;
+          margin: 0.4rem 0 0.4rem;
+          letter-spacing: 1px;
+          color: #f5f0e1;
+        }
+        .gallery-title p {
+          margin: 0;
+          color: rgba(245, 240, 225, 0.8);
+          font-size: 0.95rem;
+        }
+        .gallery-title strong {
+          color: #b89b72;
+        }
+        .gallery-dots {
+          position: absolute;
+          right: 2rem;
+          bottom: 2.2rem;
+          display: flex;
+          gap: 8px;
+        }
+        .gallery-dots button {
+          width: 9px;
+          height: 9px;
+          padding: 0;
+          border-radius: 50%;
+          border: 0;
+          background: rgba(245, 240, 225, 0.35);
+          cursor: pointer;
+          transition: width 0.3s ease, background 0.3s ease;
+        }
+        .gallery-dots button.on {
+          width: 26px;
+          border-radius: 6px;
+          background: #b89b72;
+        }
+        .sheet-body {
+          padding: 2rem 2.2rem 1rem;
+        }
+        .sheet-desc {
+          margin: 0 0 1.8rem;
+          max-width: 760px;
+          color: rgba(245, 240, 225, 0.72);
+          line-height: 1.7;
+          font-size: 0.95rem;
+        }
+        .unit-grid {
+          display: grid;
+          grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+          gap: 1.2rem;
+        }
+        .unit-card {
+          border: 1px solid rgba(184, 155, 114, 0.18);
+          border-radius: 16px;
+          overflow: hidden;
+          background: rgba(255, 255, 255, 0.02);
+          display: flex;
+          flex-direction: column;
+          transition: transform 0.35s cubic-bezier(0.23, 1, 0.32, 1), border-color 0.35s ease;
+        }
+        .unit-card:hover {
+          transform: translateY(-6px);
+          border-color: rgba(184, 155, 114, 0.5);
+        }
+        .unit-photo {
+          position: relative;
+          height: 150px;
+          overflow: hidden;
+        }
+        .unit-photo img {
+          width: 100%;
+          height: 100%;
+          object-fit: cover;
+          transition: transform 0.8s ease;
+        }
+        .unit-card:hover .unit-photo img {
+          transform: scale(1.07);
+        }
+        .unit-from {
+          position: absolute;
+          right: 10px;
+          bottom: 10px;
+          font-size: 0.75rem;
+          font-weight: 600;
+          color: #b89b72;
+          background: rgba(10, 10, 10, 0.78);
+          border: 1px solid rgba(184, 155, 114, 0.35);
+          padding: 0.25rem 0.65rem;
+          border-radius: 50px;
+        }
+        .unit-info {
+          padding: 1rem 1.1rem 1.1rem;
+          display: flex;
+          flex-direction: column;
+          gap: 0.4rem;
+          flex: 1;
+        }
+        .unit-name {
+          font-size: 1.15rem;
+          font-weight: 400;
+        }
+        .unit-note {
+          font-size: 0.75rem;
+          color: rgba(245, 240, 225, 0.55);
+        }
+        .unit-rates {
+          list-style: none;
+          margin: 0.3rem 0 0.6rem;
+          padding: 0;
+          font-size: 0.82rem;
+        }
+        .unit-rates li {
+          display: flex;
+          justify-content: space-between;
+          padding: 0.35rem 0;
+          border-bottom: 1px dashed rgba(255, 255, 255, 0.08);
+          color: rgba(245, 240, 225, 0.7);
+        }
+        .unit-rates strong {
+          color: #b89b72;
+          font-weight: 600;
+        }
+        .unit-book {
+          margin-top: auto;
+          border: 0;
+          border-radius: 50px;
+          background: #b89b72;
+          color: #111;
+          font-weight: 600;
+          font-size: 0.72rem;
+          letter-spacing: 1.5px;
+          text-transform: uppercase;
+          padding: 0.8rem 1rem;
+          cursor: pointer;
+          transition: background 0.2s ease, transform 0.2s ease;
+        }
+        .unit-book:hover {
+          background: #d2b386;
+          transform: translateY(-1px);
+        }
+        .sheet-facts {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 2rem;
+          margin: 2.2rem 0 1rem;
+          padding-top: 1.6rem;
+          border-top: 1px solid rgba(245, 240, 225, 0.08);
+        }
+        .facts-title {
+          font-size: 0.72rem;
+          color: #b89b72;
+          font-weight: 600;
+          letter-spacing: 2px;
+          text-transform: uppercase;
+          margin-bottom: 0.7rem;
+        }
+        .facts-list {
+          margin: 0;
+          padding-left: 1.1rem;
+          font-size: 0.82rem;
+          line-height: 1.75;
+          color: rgba(245, 240, 225, 0.72);
+        }
+        .amenity-list {
+          list-style: none;
+          padding: 0;
+          margin: 0;
+          display: flex;
+          flex-wrap: wrap;
+          gap: 0.45rem;
+        }
+        .amenity-list li {
+          font-size: 0.72rem;
+          padding: 0.3rem 0.7rem;
+          border-radius: 50px;
+          border: 1px solid rgba(184, 155, 114, 0.2);
+          background: rgba(184, 155, 114, 0.06);
+          color: rgba(245, 240, 225, 0.82);
+        }
+        .sheet-bar {
+          position: sticky;
+          bottom: 0;
+          display: flex;
+          align-items: center;
+          gap: 0.8rem;
+          padding: 1rem 2.2rem;
+          background: rgba(14, 14, 14, 0.96);
+          border-top: 1px solid rgba(184, 155, 114, 0.2);
+          backdrop-filter: blur(10px);
+        }
+        .bar-price {
+          display: flex;
+          flex-direction: column;
+          margin-right: auto;
+          font-size: 0.75rem;
+          color: rgba(245, 240, 225, 0.6);
+        }
+        .bar-price strong {
+          font-size: 1rem;
+          color: #b89b72;
+          font-weight: 600;
+        }
+        .bar-wa,
+        .bar-book {
+          border-radius: 50px;
+          padding: 0.85rem 1.5rem;
+          font-size: 0.75rem;
+          letter-spacing: 1.5px;
+          text-transform: uppercase;
+          font-weight: 600;
+          cursor: pointer;
+          text-decoration: none;
+          white-space: nowrap;
+        }
+        .bar-wa {
+          border: 1px solid rgba(245, 240, 225, 0.3);
+          color: #f5f0e1;
+          background: transparent;
+        }
+        .bar-book {
+          border: 0;
+          background: #b89b72;
+          color: #111;
+        }
+        @media (max-width: 720px) {
+          .room-modal-overlay {
+            padding: 0;
+            align-items: flex-end;
+          }
+          .room-sheet {
+            max-height: 94vh;
+            border-radius: 22px 22px 0 0 !important;
+          }
+          .sheet-gallery {
+            height: 300px;
+            border-radius: 22px 22px 0 0;
+          }
+          .gallery-title {
+            left: 1.2rem;
+            right: 1.2rem;
+            bottom: 1.4rem;
+          }
+          .gallery-dots {
+            right: 1.2rem;
+            bottom: auto;
+            top: 22px;
+            right: 70px;
+          }
+          .sheet-body {
+            padding: 1.4rem 1.1rem 0.5rem;
+          }
+          .unit-grid {
+            grid-template-columns: 1fr 1fr;
+            gap: 0.8rem;
+          }
+          .unit-photo {
+            height: 110px;
+          }
+          .unit-info {
+            padding: 0.8rem;
+          }
+          .unit-name {
+            font-size: 1rem;
+          }
+          .unit-book {
+            font-size: 0.65rem;
+            letter-spacing: 0.5px;
+            padding: 0.7rem 0.5rem;
+          }
+          .sheet-facts {
+            grid-template-columns: 1fr;
+            gap: 1.4rem;
+          }
+          .sheet-bar {
+            padding: 0.8rem 1rem calc(0.8rem + env(safe-area-inset-bottom));
+          }
+          .bar-price span {
+            display: none;
+          }
+          .bar-wa,
+          .bar-book {
+            padding: 0.8rem 1rem;
+            letter-spacing: 0.5px;
+          }
         }
         @media (prefers-reduced-motion: reduce) {
-          .hover-zoom-media { animation: none; }
-        }
-        @media (max-width: 820px) {
-          .room-modal-overlay {
-            padding: 0.6rem !important;
-          }
-          .portfolio-card {
-            grid-template-columns: minmax(0, 1fr) !important;
-            max-height: 92vh;
-            overflow-y: auto;
-          }
-          .media-window {
-            min-height: 260px !important;
-            height: 260px !important;
-          }
-          .details-sheet {
-            padding: 1.8rem 1.4rem !important;
-            overflow-y: visible !important;
+          .gallery-img {
+            transition: opacity 0.3s ease;
+            transform: none !important;
           }
         }
       `}</style>
@@ -405,7 +689,7 @@ const RoomDetailsModal: React.FC<TourProps> = ({ room, onClose, onBookNow }) => 
 // ---------------------------------------------------------------------------
 // Section: floating cards + full room catalogue
 // ---------------------------------------------------------------------------
-export const RoomExplorer = ({ onBookNow }: { onBookNow?: (roomType: string) => void }) => {
+export const RoomExplorer = ({ onBookNow }: { onBookNow?: (roomType: string, unit?: string) => void }) => {
   const [activeRoom, setActiveRoom] = useState<any | null>(null);
   const [roomsList, setRoomsList] = useState<any[]>(ROOM_CATALOG);
   const [isMounted, setIsMounted] = useState(false);
@@ -418,7 +702,7 @@ export const RoomExplorer = ({ onBookNow }: { onBookNow?: (roomType: string) => 
     fetch("/api/rooms")
       .then((r) => r.json())
       .then((data) => {
-        if (data.success && Array.isArray(data.rooms) && data.rooms.length && data.rooms.every((r) => Array.isArray(r.rates))) {
+        if (data.success && Array.isArray(data.rooms) && data.rooms.length && data.rooms.every((r) => Array.isArray(r.unitList))) {
           setRoomsList(data.rooms);
         }
       })
@@ -524,7 +808,6 @@ export const RoomExplorer = ({ onBookNow }: { onBookNow?: (roomType: string) => 
 
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))", gap: "2rem" }}>
           {roomsList.map((room) => {
-            const opts = roomOptions(room);
             return (
               <div
                 key={room.id || room.name}
@@ -551,18 +834,16 @@ export const RoomExplorer = ({ onBookNow }: { onBookNow?: (roomType: string) => 
 
                     <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.8rem" }}>
                       <tbody>
-                        {opts.map((opt) => (
-                          <tr key={opt} style={{ borderBottom: "1px dashed rgba(255,255,255,0.08)" }}>
-                            <td style={{ padding: "0.45rem 0", color: "rgba(245,240,225,0.75)", verticalAlign: "top" }}>{opt}</td>
+                        {rateGroups(room).map((g) => (
+                          <tr key={g.label} style={{ borderBottom: "1px dashed rgba(255,255,255,0.08)" }}>
+                            <td style={{ padding: "0.45rem 0", color: "rgba(245,240,225,0.75)", verticalAlign: "top" }}>{g.label}</td>
                             <td style={{ padding: "0.45rem 0", textAlign: "right" }}>
-                              {room.rates
-                                .filter((r) => r.option === opt)
-                                .map((r) => (
-                                  <div key={r.guests} style={{ whiteSpace: "nowrap" }}>
-                                    <span style={{ color: GOLD, fontWeight: 600 }}>{inr(r.price)}</span>
-                                    <span style={{ color: "rgba(245,240,225,0.5)" }}> · {r.guests} guests</span>
-                                  </div>
-                                ))}
+                              {g.rates.map((r) => (
+                                <div key={r.guests} style={{ whiteSpace: "nowrap" }}>
+                                  <span style={{ color: GOLD, fontWeight: 600 }}>{inr(r.price)}</span>
+                                  <span style={{ color: "rgba(245,240,225,0.5)" }}> · {r.guests} guests</span>
+                                </div>
+                              ))}
                             </td>
                           </tr>
                         ))}
@@ -582,7 +863,7 @@ export const RoomExplorer = ({ onBookNow }: { onBookNow?: (roomType: string) => 
                       onClick={() => setActiveRoom(room)}
                       style={{ borderRadius: 50, backgroundColor: "transparent", border: "1px solid rgba(245, 240, 225, 0.25)", color: "rgba(245, 240, 225, 0.85)", padding: "0.75rem 1.2rem", fontSize: "0.72rem", letterSpacing: "1px", textTransform: "uppercase", cursor: "pointer", flex: 1 }}
                     >
-                      Photos & Details
+                      View Rooms
                     </button>
                   </div>
                 </div>

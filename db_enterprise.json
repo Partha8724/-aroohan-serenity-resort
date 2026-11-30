@@ -176,53 +176,132 @@
         "Free parking",
         "Fire safety equipment"
       ],
-      "id": "hilltop",
-      "name": "Hilltop Deluxe Villa",
-      "desc": "A-shaped duplex villas on the hilltop with two bedrooms and a private balcony over the Brahmaputra.",
-      "fullDesc": "Our largest stays. Each A-shaped duplex villa sits on the hilltop with views of the Brahmaputra, wooden furnishings, two bedrooms, two living rooms and a private balcony overlooking the river. Ideal for families and groups of 4 to 6.",
-      "maxGuests": 6,
-      "bedType": "2 bedrooms, 2 living rooms",
-      "availableCount": 2,
-      "units": [
-        "Villa A",
-        "Villa B"
-      ],
-      "rates": [
+      "id": "hornbill",
+      "name": "Hornbill Essential Room",
+      "desc": "Our essential rooms: four comfortable rooms, the best value for couples and small families.",
+      "fullDesc": "Four rooms in the Hornbill block: two corner rooms (1 and 4) and two middle rooms (2 and 3). Each sleeps 2 guests, or 3 with an extra bed.",
+      "maxGuests": 3,
+      "bedType": "Double bed (+ extra bed)",
+      "unitList": [
         {
-          "option": "Villa A",
-          "guests": 4,
-          "price": 14160
+          "id": "hornbill-1",
+          "name": "Hornbill 1",
+          "note": "Corner room",
+          "rates": [
+            {
+              "guests": 2,
+              "price": 6000
+            },
+            {
+              "guests": 3,
+              "price": 7050
+            }
+          ]
         },
         {
-          "option": "Villa A",
-          "guests": 5,
-          "price": 15340
+          "id": "hornbill-2",
+          "name": "Hornbill 2",
+          "note": "Middle room",
+          "rates": [
+            {
+              "guests": 2,
+              "price": 5500
+            },
+            {
+              "guests": 3,
+              "price": 6550
+            }
+          ]
         },
         {
-          "option": "Villa A",
-          "guests": 6,
-          "price": 16520
+          "id": "hornbill-3",
+          "name": "Hornbill 3",
+          "note": "Middle room",
+          "rates": [
+            {
+              "guests": 2,
+              "price": 5500
+            },
+            {
+              "guests": 3,
+              "price": 6550
+            }
+          ]
         },
         {
-          "option": "Villa B",
-          "guests": 4,
-          "price": 11800
-        },
-        {
-          "option": "Villa B",
-          "guests": 5,
-          "price": 12980
+          "id": "hornbill-4",
+          "name": "Hornbill 4",
+          "note": "Corner room",
+          "rates": [
+            {
+              "guests": 2,
+              "price": 6000
+            },
+            {
+              "guests": 3,
+              "price": 7050
+            }
+          ]
         }
       ],
-      "price": 11800,
       "images": [
-        "/img/riverside-wedding.jpg",
         "/img/river-sunset.jpg",
-        "/img/cliff-villas.jpg"
+        "/img/kayaking.jpg",
+        "/img/pond-boat.jpg"
       ],
       "imagesAreGeneral": true,
-      "color": "#0b3d2e",
-      "theme": "#b89b72"
+      "color": "#3d1f1a",
+      "theme": "#e1caa0",
+      "units": [
+        "Hornbill 1",
+        "Hornbill 2",
+        "Hornbill 3",
+        "Hornbill 4"
+      ],
+      "availableCount": 4,
+      "rates": [
+        {
+          "option": "Hornbill 1",
+          "guests": 2,
+          "price": 6000
+        },
+        {
+          "option": "Hornbill 1",
+          "guests": 3,
+          "price": 7050
+        },
+        {
+          "option": "Hornbill 2",
+          "guests": 2,
+          "price": 5500
+        },
+        {
+          "option": "Hornbill 2",
+          "guests": 3,
+          "price": 6550
+        },
+        {
+          "option": "Hornbill 3",
+          "guests": 2,
+          "price": 5500
+        },
+        {
+          "option": "Hornbill 3",
+          "guests": 3,
+          "price": 6550
+        },
+        {
+          "option": "Hornbill 4",
+          "guests": 2,
+          "price": 6000
+        },
+        {
+          "option": "Hornbill 4",
+          "guests": 3,
+          "price": 7050
+        }
+      ],
+      "price": 5500
     },
     {
       "size": "",
@@ -245,28 +324,40 @@
       ],
       "id": "dream",
       "name": "Dream Villa",
-      "desc": "Private villas for couples and small families, each with a river-facing balcony.",
-      "fullDesc": "Two private villas, C and D, themed on local culture in earthy tones, wood and stone, each with a private river-facing balcony. For 2 guests, or 3 with an extra bed.",
+      "desc": "Two private villas, C and D, each with a river-facing balcony.",
+      "fullDesc": "Two private villas, C and D, themed on local culture in earthy tones, wood and stone, each with a private river-facing balcony. Each sleeps 2 guests, or 3 with an extra bed.",
       "maxGuests": 3,
       "bedType": "Double bed (+ extra bed)",
-      "availableCount": 2,
-      "units": [
-        "Villa C",
-        "Villa D"
-      ],
-      "rates": [
+      "unitList": [
         {
-          "option": "Villa C or D",
-          "guests": 2,
-          "price": 10620
+          "id": "dream-c",
+          "name": "Dream Villa C",
+          "rates": [
+            {
+              "guests": 2,
+              "price": 10620
+            },
+            {
+              "guests": 3,
+              "price": 11800
+            }
+          ]
         },
         {
-          "option": "Villa C or D",
-          "guests": 3,
-          "price": 11800
+          "id": "dream-d",
+          "name": "Dream Villa D",
+          "rates": [
+            {
+              "guests": 2,
+              "price": 10620
+            },
+            {
+              "guests": 3,
+              "price": 11800
+            }
+          ]
         }
       ],
-      "price": 10620,
       "images": [
         "/img/cliff-villas.jpg",
         "/img/river-sunset.jpg",
@@ -274,7 +365,35 @@
       ],
       "imagesAreGeneral": true,
       "color": "#1a3644",
-      "theme": "#e1caa0"
+      "theme": "#e1caa0",
+      "units": [
+        "Dream Villa C",
+        "Dream Villa D"
+      ],
+      "availableCount": 2,
+      "rates": [
+        {
+          "option": "Dream Villa C",
+          "guests": 2,
+          "price": 10620
+        },
+        {
+          "option": "Dream Villa C",
+          "guests": 3,
+          "price": 11800
+        },
+        {
+          "option": "Dream Villa D",
+          "guests": 2,
+          "price": 10620
+        },
+        {
+          "option": "Dream Villa D",
+          "guests": 3,
+          "price": 11800
+        }
+      ],
+      "price": 10620
     },
     {
       "size": "",
@@ -295,40 +414,89 @@
         "Free parking",
         "Fire safety equipment"
       ],
-      "id": "gaia",
-      "name": "Gaia Villa",
-      "desc": "Four couple villas with panoramic views of the Brahmaputra.",
-      "fullDesc": "Gaia 1 to 4 are our couple villas, with panoramic views of the Brahmaputra. For 2 guests, or 3 with an extra bed.",
-      "maxGuests": 3,
-      "bedType": "Double bed (+ extra bed)",
-      "availableCount": 4,
-      "units": [
-        "Gaia 1",
-        "Gaia 2",
-        "Gaia 3",
-        "Gaia 4"
-      ],
-      "rates": [
+      "id": "hilltop",
+      "name": "Hilltop Deluxe Villa",
+      "desc": "A-shaped duplex villas on the hilltop with two bedrooms and a balcony over the Brahmaputra.",
+      "fullDesc": "Our largest stays. Each A-shaped duplex villa sits on the hilltop with views of the Brahmaputra, wooden furnishings, two bedrooms, two living rooms and a private balcony overlooking the river. Ideal for families and groups of 4 to 6.",
+      "maxGuests": 6,
+      "bedType": "2 bedrooms, 2 living rooms",
+      "unitList": [
         {
-          "option": "Gaia 1, 2, 3 or 4",
-          "guests": 2,
-          "price": 7350
+          "id": "hilltop-a",
+          "name": "Hilltop Villa A",
+          "note": "Up to 6 guests",
+          "rates": [
+            {
+              "guests": 4,
+              "price": 14160
+            },
+            {
+              "guests": 5,
+              "price": 15340
+            },
+            {
+              "guests": 6,
+              "price": 16520
+            }
+          ]
         },
         {
-          "option": "Gaia 1, 2, 3 or 4",
-          "guests": 3,
-          "price": 9440
+          "id": "hilltop-b",
+          "name": "Hilltop Villa B",
+          "note": "Up to 5 guests",
+          "rates": [
+            {
+              "guests": 4,
+              "price": 11800
+            },
+            {
+              "guests": 5,
+              "price": 12980
+            }
+          ]
         }
       ],
-      "price": 7350,
       "images": [
-        "/img/cliff-villas.jpg",
+        "/img/riverside-wedding.jpg",
         "/img/river-sunset.jpg",
-        "/img/pond-boat.jpg"
+        "/img/cliff-villas.jpg"
       ],
       "imagesAreGeneral": true,
-      "color": "#2a3d1c",
-      "theme": "#c2d1b0"
+      "color": "#0b3d2e",
+      "theme": "#b89b72",
+      "units": [
+        "Hilltop Villa A",
+        "Hilltop Villa B"
+      ],
+      "availableCount": 2,
+      "rates": [
+        {
+          "option": "Hilltop Villa A",
+          "guests": 4,
+          "price": 14160
+        },
+        {
+          "option": "Hilltop Villa A",
+          "guests": 5,
+          "price": 15340
+        },
+        {
+          "option": "Hilltop Villa A",
+          "guests": 6,
+          "price": 16520
+        },
+        {
+          "option": "Hilltop Villa B",
+          "guests": 4,
+          "price": 11800
+        },
+        {
+          "option": "Hilltop Villa B",
+          "guests": 5,
+          "price": 12980
+        }
+      ],
+      "price": 11800
     },
     {
       "size": "",
@@ -351,28 +519,40 @@
       ],
       "id": "meadow",
       "name": "Meadow Villa",
-      "desc": "Comfortable villas for 2 or 3 guests, at a great price.",
-      "fullDesc": "Two villas, E and F, themed on local culture in earthy tones, wood and stone, each with a private river-facing balcony. For 2 guests, or 3 with an extra bed.",
+      "desc": "Two villas, E and F, for 2 or 3 guests, at a great price.",
+      "fullDesc": "Two villas, E and F, themed on local culture in earthy tones, wood and stone, each with a private river-facing balcony. Each sleeps 2 guests, or 3 with an extra bed.",
       "maxGuests": 3,
       "bedType": "Double bed (+ extra bed)",
-      "availableCount": 2,
-      "units": [
-        "Villa E",
-        "Villa F"
-      ],
-      "rates": [
+      "unitList": [
         {
-          "option": "Villa E or F",
-          "guests": 2,
-          "price": 6300
+          "id": "meadow-e",
+          "name": "Meadow Villa E",
+          "rates": [
+            {
+              "guests": 2,
+              "price": 6300
+            },
+            {
+              "guests": 3,
+              "price": 7350
+            }
+          ]
         },
         {
-          "option": "Villa E or F",
-          "guests": 3,
-          "price": 7350
+          "id": "meadow-f",
+          "name": "Meadow Villa F",
+          "rates": [
+            {
+              "guests": 2,
+              "price": 6300
+            },
+            {
+              "guests": 3,
+              "price": 7350
+            }
+          ]
         }
       ],
-      "price": 6300,
       "images": [
         "/img/pond-boat.jpg",
         "/img/kayaking.jpg",
@@ -380,7 +560,35 @@
       ],
       "imagesAreGeneral": true,
       "color": "#3b3320",
-      "theme": "#d8b25e"
+      "theme": "#d8b25e",
+      "units": [
+        "Meadow Villa E",
+        "Meadow Villa F"
+      ],
+      "availableCount": 2,
+      "rates": [
+        {
+          "option": "Meadow Villa E",
+          "guests": 2,
+          "price": 6300
+        },
+        {
+          "option": "Meadow Villa E",
+          "guests": 3,
+          "price": 7350
+        },
+        {
+          "option": "Meadow Villa F",
+          "guests": 2,
+          "price": 6300
+        },
+        {
+          "option": "Meadow Villa F",
+          "guests": 3,
+          "price": 7350
+        }
+      ],
+      "price": 6300
     },
     {
       "size": "",
@@ -401,50 +609,128 @@
         "Free parking",
         "Fire safety equipment"
       ],
-      "id": "hornbill",
-      "name": "Hornbill Room",
-      "desc": "Four rooms, our best value, for couples and small families.",
-      "fullDesc": "Four rooms in the Hornbill block. Corner rooms (1 and 4) and middle rooms (2 and 3), for 2 guests, or 3 with an extra bed.",
+      "id": "gaia",
+      "name": "Gaia Room",
+      "desc": "Four couple rooms, Gaia 1 to 4, with panoramic views of the Brahmaputra.",
+      "fullDesc": "Gaia 1 to 4 are our couple rooms, with panoramic views of the Brahmaputra. Each sleeps 2 guests, or 3 with an extra bed.",
       "maxGuests": 3,
       "bedType": "Double bed (+ extra bed)",
-      "availableCount": 4,
-      "units": [
-        "Hornbill 1 (corner)",
-        "Hornbill 2 (middle)",
-        "Hornbill 3 (middle)",
-        "Hornbill 4 (corner)"
-      ],
-      "rates": [
+      "unitList": [
         {
-          "option": "Middle room (2 or 3)",
-          "guests": 2,
-          "price": 5500
+          "id": "gaia-1",
+          "name": "Gaia 1",
+          "rates": [
+            {
+              "guests": 2,
+              "price": 7350
+            },
+            {
+              "guests": 3,
+              "price": 9440
+            }
+          ]
         },
         {
-          "option": "Middle room (2 or 3)",
-          "guests": 3,
-          "price": 6550
+          "id": "gaia-2",
+          "name": "Gaia 2",
+          "rates": [
+            {
+              "guests": 2,
+              "price": 7350
+            },
+            {
+              "guests": 3,
+              "price": 9440
+            }
+          ]
         },
         {
-          "option": "Corner room (1 or 4)",
-          "guests": 2,
-          "price": 6000
+          "id": "gaia-3",
+          "name": "Gaia 3",
+          "rates": [
+            {
+              "guests": 2,
+              "price": 7350
+            },
+            {
+              "guests": 3,
+              "price": 9440
+            }
+          ]
         },
         {
-          "option": "Corner room (1 or 4)",
-          "guests": 3,
-          "price": 7050
+          "id": "gaia-4",
+          "name": "Gaia 4",
+          "rates": [
+            {
+              "guests": 2,
+              "price": 7350
+            },
+            {
+              "guests": 3,
+              "price": 9440
+            }
+          ]
         }
       ],
-      "price": 5500,
       "images": [
+        "/img/cliff-villas.jpg",
         "/img/river-sunset.jpg",
-        "/img/kayaking.jpg",
         "/img/pond-boat.jpg"
       ],
       "imagesAreGeneral": true,
-      "color": "#3d1f1a",
-      "theme": "#e1caa0"
+      "color": "#2a3d1c",
+      "theme": "#c2d1b0",
+      "units": [
+        "Gaia 1",
+        "Gaia 2",
+        "Gaia 3",
+        "Gaia 4"
+      ],
+      "availableCount": 4,
+      "rates": [
+        {
+          "option": "Gaia 1",
+          "guests": 2,
+          "price": 7350
+        },
+        {
+          "option": "Gaia 1",
+          "guests": 3,
+          "price": 9440
+        },
+        {
+          "option": "Gaia 2",
+          "guests": 2,
+          "price": 7350
+        },
+        {
+          "option": "Gaia 2",
+          "guests": 3,
+          "price": 9440
+        },
+        {
+          "option": "Gaia 3",
+          "guests": 2,
+          "price": 7350
+        },
+        {
+          "option": "Gaia 3",
+          "guests": 3,
+          "price": 9440
+        },
+        {
+          "option": "Gaia 4",
+          "guests": 2,
+          "price": 7350
+        },
+        {
+          "option": "Gaia 4",
+          "guests": 3,
+          "price": 9440
+        }
+      ],
+      "price": 7350
     }
   ],
   "coupons": [

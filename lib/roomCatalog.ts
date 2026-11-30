@@ -11,6 +11,7 @@ export interface RoomRate {
 }
 
 export interface CatalogRoom {
+  unitList?: { id: string; name: string; note?: string; rates: { guests: number; price: number }[]; images?: string[] }[];
   id: string;
   name: string;
   desc: string;
@@ -64,117 +65,144 @@ const common = {
   amenities: ROOM_AMENITIES,
 };
 
-export const ROOM_CATALOG: CatalogRoom[] = [
-  {
+// One entry per bookable villa / room inside a category.
+export interface RoomUnit {
+  id: string;
+  name: string;
+  note?: string;
+  rates: { guests: number; price: number }[]; // per night, incl. GST
+  images?: string[]; // photos of this exact unit (optional)
+}
+
+type CategoryInput = Omit<CatalogRoom, "rates" | "price" | "units" | "availableCount" | keyof typeof common> & {
+  unitList: RoomUnit[];
+};
+
+const category = (c: CategoryInput): CatalogRoom & { unitList: RoomUnit[] } => {
+  const rates = c.unitList.flatMap((u) => u.rates.map((r) => ({ option: u.name, guests: r.guests, price: r.price })));
+  return {
     ...common,
-    id: "hilltop",
-    name: "Hilltop Deluxe Villa",
-    desc: "A-shaped duplex villas on the hilltop with two bedrooms and a private balcony over the Brahmaputra.",
-    fullDesc:
-      "Our largest stays. Each A-shaped duplex villa sits on the hilltop with views of the Brahmaputra, wooden furnishings, two bedrooms, two living rooms and a private balcony overlooking the river. Ideal for families and groups of 4 to 6.",
-    maxGuests: 6,
-    bedType: "2 bedrooms, 2 living rooms",
-    availableCount: 2,
-    units: ["Villa A", "Villa B"],
-    rates: [
-      { option: "Villa A", guests: 4, price: 14160 },
-      { option: "Villa A", guests: 5, price: 15340 },
-      { option: "Villa A", guests: 6, price: 16520 },
-      { option: "Villa B", guests: 4, price: 11800 },
-      { option: "Villa B", guests: 5, price: 12980 },
-    ],
-    price: 11800,
-    images: ["/img/riverside-wedding.jpg", "/img/river-sunset.jpg", "/img/cliff-villas.jpg"],
-    imagesAreGeneral: true,
-    color: "#0b3d2e",
-    theme: "#b89b72",
-  },
-  {
-    ...common,
-    id: "dream",
-    name: "Dream Villa",
-    desc: "Private villas for couples and small families, each with a river-facing balcony.",
-    fullDesc:
-      "Two private villas, C and D, themed on local culture in earthy tones, wood and stone, each with a private river-facing balcony. For 2 guests, or 3 with an extra bed.",
-    maxGuests: 3,
-    bedType: "Double bed (+ extra bed)",
-    availableCount: 2,
-    units: ["Villa C", "Villa D"],
-    rates: [
-      { option: "Villa C or D", guests: 2, price: 10620 },
-      { option: "Villa C or D", guests: 3, price: 11800 },
-    ],
-    price: 10620,
-    images: ["/img/cliff-villas.jpg", "/img/river-sunset.jpg", "/img/kayaking.jpg"],
-    imagesAreGeneral: true,
-    color: "#1a3644",
-    theme: "#e1caa0",
-  },
-  {
-    ...common,
-    id: "gaia",
-    name: "Gaia Villa",
-    desc: "Four couple villas with panoramic views of the Brahmaputra.",
-    fullDesc:
-      "Gaia 1 to 4 are our couple villas, with panoramic views of the Brahmaputra. For 2 guests, or 3 with an extra bed.",
-    maxGuests: 3,
-    bedType: "Double bed (+ extra bed)",
-    availableCount: 4,
-    units: ["Gaia 1", "Gaia 2", "Gaia 3", "Gaia 4"],
-    rates: [
-      { option: "Gaia 1, 2, 3 or 4", guests: 2, price: 7350 },
-      { option: "Gaia 1, 2, 3 or 4", guests: 3, price: 9440 },
-    ],
-    price: 7350,
-    images: ["/img/cliff-villas.jpg", "/img/river-sunset.jpg", "/img/pond-boat.jpg"],
-    imagesAreGeneral: true,
-    color: "#2a3d1c",
-    theme: "#c2d1b0",
-  },
-  {
-    ...common,
-    id: "meadow",
-    name: "Meadow Villa",
-    desc: "Comfortable villas for 2 or 3 guests, at a great price.",
-    fullDesc:
-      "Two villas, E and F, themed on local culture in earthy tones, wood and stone, each with a private river-facing balcony. For 2 guests, or 3 with an extra bed.",
-    maxGuests: 3,
-    bedType: "Double bed (+ extra bed)",
-    availableCount: 2,
-    units: ["Villa E", "Villa F"],
-    rates: [
-      { option: "Villa E or F", guests: 2, price: 6300 },
-      { option: "Villa E or F", guests: 3, price: 7350 },
-    ],
-    price: 6300,
-    images: ["/img/pond-boat.jpg", "/img/kayaking.jpg", "/img/river-sunset.jpg"],
-    imagesAreGeneral: true,
-    color: "#3b3320",
-    theme: "#d8b25e",
-  },
-  {
-    ...common,
+    ...c,
+    units: c.unitList.map((u) => u.name),
+    availableCount: c.unitList.length,
+    rates,
+    price: Math.min(...rates.map((r) => r.price)),
+  };
+};
+
+const two = (p2: number, p3: number) => [
+  { guests: 2, price: p2 },
+  { guests: 3, price: p3 },
+];
+
+// Order shown on the website (as asked by the resort, 30 Nov 2026)
+export const ROOM_CATALOG = [
+  category({
     id: "hornbill",
-    name: "Hornbill Room",
-    desc: "Four rooms, our best value, for couples and small families.",
+    name: "Hornbill Essential Room",
+    desc: "Our essential rooms: four comfortable rooms, the best value for couples and small families.",
     fullDesc:
-      "Four rooms in the Hornbill block. Corner rooms (1 and 4) and middle rooms (2 and 3), for 2 guests, or 3 with an extra bed.",
+      "Four rooms in the Hornbill block: two corner rooms (1 and 4) and two middle rooms (2 and 3). Each sleeps 2 guests, or 3 with an extra bed.",
     maxGuests: 3,
     bedType: "Double bed (+ extra bed)",
-    availableCount: 4,
-    units: ["Hornbill 1 (corner)", "Hornbill 2 (middle)", "Hornbill 3 (middle)", "Hornbill 4 (corner)"],
-    rates: [
-      { option: "Middle room (2 or 3)", guests: 2, price: 5500 },
-      { option: "Middle room (2 or 3)", guests: 3, price: 6550 },
-      { option: "Corner room (1 or 4)", guests: 2, price: 6000 },
-      { option: "Corner room (1 or 4)", guests: 3, price: 7050 },
+    unitList: [
+      { id: "hornbill-1", name: "Hornbill 1", note: "Corner room", rates: two(6000, 7050) },
+      { id: "hornbill-2", name: "Hornbill 2", note: "Middle room", rates: two(5500, 6550) },
+      { id: "hornbill-3", name: "Hornbill 3", note: "Middle room", rates: two(5500, 6550) },
+      { id: "hornbill-4", name: "Hornbill 4", note: "Corner room", rates: two(6000, 7050) },
     ],
-    price: 5500,
     images: ["/img/river-sunset.jpg", "/img/kayaking.jpg", "/img/pond-boat.jpg"],
     imagesAreGeneral: true,
     color: "#3d1f1a",
     theme: "#e1caa0",
-  },
+  }),
+  category({
+    id: "dream",
+    name: "Dream Villa",
+    desc: "Two private villas, C and D, each with a river-facing balcony.",
+    fullDesc:
+      "Two private villas, C and D, themed on local culture in earthy tones, wood and stone, each with a private river-facing balcony. Each sleeps 2 guests, or 3 with an extra bed.",
+    maxGuests: 3,
+    bedType: "Double bed (+ extra bed)",
+    unitList: [
+      { id: "dream-c", name: "Dream Villa C", rates: two(10620, 11800) },
+      { id: "dream-d", name: "Dream Villa D", rates: two(10620, 11800) },
+    ],
+    images: ["/img/cliff-villas.jpg", "/img/river-sunset.jpg", "/img/kayaking.jpg"],
+    imagesAreGeneral: true,
+    color: "#1a3644",
+    theme: "#e1caa0",
+  }),
+  category({
+    id: "hilltop",
+    name: "Hilltop Deluxe Villa",
+    desc: "A-shaped duplex villas on the hilltop with two bedrooms and a balcony over the Brahmaputra.",
+    fullDesc:
+      "Our largest stays. Each A-shaped duplex villa sits on the hilltop with views of the Brahmaputra, wooden furnishings, two bedrooms, two living rooms and a private balcony overlooking the river. Ideal for families and groups of 4 to 6.",
+    maxGuests: 6,
+    bedType: "2 bedrooms, 2 living rooms",
+    unitList: [
+      {
+        id: "hilltop-a",
+        name: "Hilltop Villa A",
+        note: "Up to 6 guests",
+        rates: [
+          { guests: 4, price: 14160 },
+          { guests: 5, price: 15340 },
+          { guests: 6, price: 16520 },
+        ],
+      },
+      {
+        id: "hilltop-b",
+        name: "Hilltop Villa B",
+        note: "Up to 5 guests",
+        rates: [
+          { guests: 4, price: 11800 },
+          { guests: 5, price: 12980 },
+        ],
+      },
+    ],
+    images: ["/img/riverside-wedding.jpg", "/img/river-sunset.jpg", "/img/cliff-villas.jpg"],
+    imagesAreGeneral: true,
+    color: "#0b3d2e",
+    theme: "#b89b72",
+  }),
+  category({
+    id: "meadow",
+    name: "Meadow Villa",
+    desc: "Two villas, E and F, for 2 or 3 guests, at a great price.",
+    fullDesc:
+      "Two villas, E and F, themed on local culture in earthy tones, wood and stone, each with a private river-facing balcony. Each sleeps 2 guests, or 3 with an extra bed.",
+    maxGuests: 3,
+    bedType: "Double bed (+ extra bed)",
+    unitList: [
+      { id: "meadow-e", name: "Meadow Villa E", rates: two(6300, 7350) },
+      { id: "meadow-f", name: "Meadow Villa F", rates: two(6300, 7350) },
+    ],
+    images: ["/img/pond-boat.jpg", "/img/kayaking.jpg", "/img/river-sunset.jpg"],
+    imagesAreGeneral: true,
+    color: "#3b3320",
+    theme: "#d8b25e",
+  }),
+  category({
+    id: "gaia",
+    name: "Gaia Room",
+    desc: "Four couple rooms, Gaia 1 to 4, with panoramic views of the Brahmaputra.",
+    fullDesc:
+      "Gaia 1 to 4 are our couple rooms, with panoramic views of the Brahmaputra. Each sleeps 2 guests, or 3 with an extra bed.",
+    maxGuests: 3,
+    bedType: "Double bed (+ extra bed)",
+    unitList: [
+      { id: "gaia-1", name: "Gaia 1", rates: two(7350, 9440) },
+      { id: "gaia-2", name: "Gaia 2", rates: two(7350, 9440) },
+      { id: "gaia-3", name: "Gaia 3", rates: two(7350, 9440) },
+      { id: "gaia-4", name: "Gaia 4", rates: two(7350, 9440) },
+    ],
+    images: ["/img/cliff-villas.jpg", "/img/river-sunset.jpg", "/img/pond-boat.jpg"],
+    imagesAreGeneral: true,
+    color: "#2a3d1c",
+    theme: "#c2d1b0",
+  }),
 ];
 
 export const inr = (n: number) => "₹" + Number(n).toLocaleString("en-IN");

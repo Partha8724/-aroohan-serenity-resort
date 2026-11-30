@@ -16,6 +16,7 @@ export const Preloader = () => {
   const typingTextRef = useRef<HTMLDivElement>(null);
   const enterBtnRef = useRef<HTMLDivElement>(null);
   const progressValRef = useRef<HTMLDivElement>(null);
+  const subTextRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     document.body.style.overflow = "hidden";
@@ -38,18 +39,19 @@ export const Preloader = () => {
         })
         .fromTo(
           videoWrapperRef.current,
-          { opacity: 0, scale: 0.85, filter: "blur(15px)" },
-          { opacity: 1, scale: 1, filter: "blur(0px)", duration: 1.8, ease: "power4.out" }
+          { opacity: 0, scale: 0.8, filter: "blur(18px)", clipPath: "inset(100% 0% 0% 0%)" },
+          { opacity: 1, scale: 1, filter: "blur(0px)", clipPath: "inset(0% 0% 0% 0%)", duration: 1.8, ease: "power4.out" }
         );
 
-        // Character typewriter animation
+        // Typewriter welcome
         if (typingTextRef.current) {
           tl.to(typingTextRef.current, {
-            duration: 3.2,
-            text: "Aroohan — A Serenity Park. Reconnecting with the natural frequencies of life.",
+            duration: 2.2,
+            text: "Welcome to Aroohan Serenity Resort",
             ease: "none",
-          }, "-=0.4");
+          }, "-=0.5");
         }
+        tl.fromTo(subTextRef.current, { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.9, ease: "power3.out" }, "-=0.1");
 
         // Fade in CTA
         tl.fromTo(
@@ -83,10 +85,11 @@ export const Preloader = () => {
       duration: 0.6,
       ease: "power3.in",
     })
+    .to(subTextRef.current, { opacity: 0, duration: 0.4 }, "<")
     .to(videoWrapperRef.current, {
-      scale: 3.2,
-      borderRadius: "0px",
-      duration: 1.5,
+      scale: 1.35,
+      filter: "blur(6px)",
+      duration: 1.4,
       ease: "power4.inOut",
     }, "-=0.3")
     .to(containerRef.current, {
@@ -138,54 +141,39 @@ export const Preloader = () => {
             zIndex: 2,
           }}
         >
-          {/* Framed Video Container */}
+          {/* Logo reveal with gold shine */}
           <div
             ref={videoWrapperRef}
-            className="video-frame-container"
-            style={{
-              width: "100%",
-              maxWidth: "500px",
-              aspectRatio: "16/9",
-              borderRadius: "16px",
-              overflow: "hidden",
-              position: "relative",
-              opacity: 0, // Controlled by GSAP
-            }}
+            className="logo-reveal"
+            style={{ width: "100%", maxWidth: "340px", position: "relative", opacity: 0 }}
           >
-            {/* Elegant Border Tracer Line */}
-            <div className="border-glow-tracer" />
-
-            <video
-              autoPlay
-              loop
-              muted
-              playsInline
-              style={{
-                width: "100%",
-                height: "100%",
-                objectFit: "cover",
-              }}
-            >
-              <source src="/videos/intro.mp4.mp4" type="video/mp4" />
-            </video>
+            <img src="/img/logo-gold-lg.png" alt="Aroohan Serenity Resort" style={{ width: "100%", height: "auto", display: "block" }} />
+            <div className="logo-shine" aria-hidden="true" />
           </div>
 
           {/* Typing Area with Blinking Cursor */}
           <div style={{ display: "flex", justifyContent: "center", alignItems: "center", gap: "2px" }}>
             <div
               ref={typingTextRef}
+              aria-live="polite"
               style={{
                 fontFamily: "var(--font-family)",
-                fontSize: "0.95rem",
-                color: "rgba(245, 240, 225, 0.8)",
+                fontSize: "clamp(1.25rem, 4.2vw, 1.9rem)",
+                fontWeight: 300,
+                color: "#f5f0e1",
                 textAlign: "center",
-                minHeight: "45px",
-                lineHeight: "1.6",
-                letterSpacing: "1.5px",
-                maxWidth: "480px",
+                minHeight: "1.5em",
+                lineHeight: "1.4",
+                letterSpacing: "2px",
               }}
             />
             {progress === 100 && <span className="blinking-cursor">|</span>}
+          </div>
+          <div
+            ref={subTextRef}
+            style={{ opacity: 0, marginTop: "-1.6rem", fontSize: "0.72rem", letterSpacing: "4px", textTransform: "uppercase", color: "#b89b72", textAlign: "center" }}
+          >
+            On the banks of the Brahmaputra · Guwahati
           </div>
 
           {/* Loading Clock Indicator */}
@@ -217,7 +205,7 @@ export const Preloader = () => {
               >
                 <span>{String(progress).padStart(3, "0")}</span>
                 <span style={{ fontSize: "0.65rem", letterSpacing: "3px", color: "rgba(245, 240, 225, 0.4)", textTransform: "uppercase" }}>
-                  Preparing Sanctuary...
+                  Welcome to Aroohan...
                 </span>
               </div>
             </div>
@@ -242,7 +230,7 @@ export const Preloader = () => {
                   boxShadow: "0 10px 30px rgba(184, 155, 114, 0.25)",
                 }}
               >
-                Enter Sanctuary
+                Enter Resort
               </button>
             </MagneticButton>
           </div>
@@ -267,6 +255,26 @@ export const Preloader = () => {
           background-color: #b89b72;
           box-shadow: 0 0 20px #b89b72, 0 0 40px #b89b72;
           animation: pulseOracle 2s infinite ease-in-out;
+        }
+
+        .logo-shine {
+          position: absolute;
+          inset: 0;
+          -webkit-mask: url(/img/logo-gold-lg.png) center / contain no-repeat;
+          mask: url(/img/logo-gold-lg.png) center / contain no-repeat;
+          background: linear-gradient(110deg, transparent 35%, rgba(255, 244, 214, 0.95) 50%, transparent 65%);
+          background-size: 250% 100%;
+          animation: logoShine 3.2s 1.6s infinite ease-in-out;
+          pointer-events: none;
+        }
+
+        @keyframes logoShine {
+          0% { background-position: 120% 0; }
+          60%, 100% { background-position: -120% 0; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+          .logo-shine { animation: none; }
         }
 
         .video-frame-container {

@@ -11,6 +11,8 @@ import { ParallaxLayer } from "../components/animations/ParallaxLayer";
 import { MagneticButton } from "../components/ui/MagneticButton";
 import { FeedbackModal } from "../components/ui/FeedbackModal";
 import { BookingWizard } from "../components/ui/BookingWizard";
+import { EventsSection } from "../components/ui/EventsSection";
+import { AppleScroll } from "../components/animations/AppleScroll";
 import { resort, waLink } from "../lib/resort";
 import { ROOM_CATALOG, inr } from "../lib/roomCatalog";
 
@@ -35,6 +37,7 @@ export default function Home() {
     checkOut?: string;
     guests?: string;
     roomType?: string;
+    unit?: string;
   }>({
     isOpen: false,
   });
@@ -71,6 +74,7 @@ export default function Home() {
       <Navbar onReserveClick={triggerReserveModal} />
 
       <main style={{ minHeight: "100vh", position: "relative" }}>
+        <AppleScroll />
         
         {/* HERO SECTION: The Grand Arrival */}
         <section
@@ -197,6 +201,7 @@ export default function Home() {
         {/* EXPERIENCE SECTION: Parallax Journey */}
         <section
           id="experience"
+          className="apple-section"
           style={{
             padding: "8rem 2rem",
             position: "relative",
@@ -220,7 +225,7 @@ export default function Home() {
                 The Resort
               </span>
               <h2
-                className="fade-in-up"
+                className="apple-words"
                 style={{
                   fontSize: "clamp(2rem, 4vw, 3.2rem)",
                   fontWeight: 300,
@@ -233,6 +238,20 @@ export default function Home() {
                 Life by the River
               </h2>
               <div className="line-reveal" style={{ height: "1px", backgroundColor: "#b89b72", marginTop: "1.5rem", opacity: 0.3 }} />
+              <p
+                className="apple-highlight"
+                style={{
+                  fontSize: "clamp(1.4rem, 3.2vw, 2.4rem)",
+                  fontWeight: 300,
+                  lineHeight: 1.35,
+                  color: "#f5f0e1",
+                  maxWidth: "900px",
+                  margin: "2.5rem 0 0",
+                }}
+              >
+                Three farms. Two ponds. Two hillocks. One great river. Wake up to the Brahmaputra, eat from our own farms, and watch for
+                Gangetic dolphins from Arowana.
+              </p>
             </GSAPSection>
 
             {/* Parallax Grid Layout wrapped in GSAPSection for zoom activations */}
@@ -391,7 +410,7 @@ export default function Home() {
                 Rooms & Villas
               </span>
               <h2
-                className="fade-in-up"
+                className="apple-words"
                 style={{
                   fontSize: "clamp(2rem, 4vw, 3.2rem)",
                   fontWeight: 300,
@@ -418,8 +437,8 @@ export default function Home() {
 
             {/* Room Explorer 3D Carousel & 360 viewer */}
             <RoomExplorer
-              onBookNow={(roomType) => {
-                setWizardData({ isOpen: true, guests: "2", roomType });
+              onBookNow={(roomType, unit) => {
+                setWizardData({ isOpen: true, guests: "2", roomType, unit });
               }}
             />
           </div>
@@ -428,6 +447,7 @@ export default function Home() {
         {/* WELLNESS SECTION: Luxury Details */}
         <section
           id="arowana"
+          className="apple-section"
           style={{
             padding: "8rem 2rem",
             backgroundColor: "#0d0d0d",
@@ -452,7 +472,7 @@ export default function Home() {
                 Our Restaurant
               </span>
               <h2
-                className="fade-in-up"
+                className="apple-words"
                 style={{
                   fontSize: "2.6rem",
                   fontWeight: 300,
@@ -556,6 +576,9 @@ export default function Home() {
           </div>
         </section>
 
+        {/* EVENTS SECTION: Party hall, event areas, party menu, WhatsApp enquiry */}
+        <EventsSection />
+
         {/* FOOTER */}
         <footer
           id="contact"
@@ -567,6 +590,36 @@ export default function Home() {
             zIndex: 2,
           }}
         >
+          {/* Map */}
+          <div className="map-block apple-card">
+            <div className="map-info">
+              <span style={{ fontSize: "0.75rem", letterSpacing: "4px", color: "#b89b72", fontWeight: 600, textTransform: "uppercase" }}>Find Us</span>
+              <h3 style={{ fontSize: "1.8rem", fontWeight: 300, color: "#f5f0e1", margin: "0.8rem 0 0.6rem", letterSpacing: "1px" }}>Aroohan Serenity Resort</h3>
+              <p style={{ color: "rgba(245,240,225,0.65)", lineHeight: 1.7, margin: "0 0 1.4rem", fontSize: "0.92rem" }}>
+                Chandrapur Bagicha Road, Guwahati, Assam 781150. On the banks of the Brahmaputra, about 20 km from Guwahati and 30 minutes
+                from Pobitora Wildlife Sanctuary.
+              </p>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: "0.7rem" }}>
+                <a className="map-btn gold" href={resort.mapsLink} target="_blank" rel="noopener">
+                  Get Directions
+                </a>
+                <a className="map-btn" href={waLink("Hello Aroohan, please share your location and how to reach the resort.")} target="_blank" rel="noopener">
+                  Ask on WhatsApp
+                </a>
+                <a className="map-btn" href={`tel:${resort.phoneIntl}`}>
+                  Call {resort.phoneDisplay}
+                </a>
+              </div>
+            </div>
+            <iframe
+              title="Map showing Aroohan Serenity Resort, Chandrapur, Guwahati"
+              src={resort.mapsEmbed}
+              loading="lazy"
+              referrerPolicy="no-referrer-when-downgrade"
+              className="map-frame"
+            />
+          </div>
+
           <div
             style={{
               maxWidth: "1200px",
@@ -674,6 +727,17 @@ export default function Home() {
         </footer>
       </main>
 
+      {/* Side corner tab: events & party enquiry */}
+      <button
+        className="side-tab"
+        onClick={() => {
+          document.getElementById("events")?.scrollIntoView({ behavior: "smooth" });
+          window.dispatchEvent(new CustomEvent("aroohan:events", { detail: "enquire" }));
+        }}
+      >
+        Events & Party Enquiry
+      </button>
+
       {/* Floating WhatsApp button */}
       <a
         href={waLink("Hello Aroohan, I would like to know about rooms and prices.")}
@@ -704,6 +768,7 @@ export default function Home() {
         initialCheckOut={wizardData.checkOut}
         initialGuests={wizardData.guests}
         initialRoomType={wizardData.roomType}
+        initialUnit={wizardData.unit}
       />
 
       <style jsx global>{`
@@ -716,6 +781,78 @@ export default function Home() {
         }
         .rhythm-item {
           transition: transform 0.3s ease, opacity 0.3s ease;
+        }
+        .side-tab {
+          position: fixed;
+          right: 0;
+          top: 50%;
+          z-index: 8999;
+          transform: translateY(-50%) rotate(180deg);
+          writing-mode: vertical-rl;
+          padding: 1.1rem 0.6rem;
+          border: 1px solid rgba(184, 155, 114, 0.5);
+          border-left: 0;
+          border-radius: 0 12px 12px 0;
+          background: rgba(17, 17, 17, 0.85);
+          backdrop-filter: blur(8px);
+          color: #b89b72;
+          font-size: 0.7rem;
+          font-weight: 600;
+          letter-spacing: 2px;
+          text-transform: uppercase;
+          cursor: pointer;
+          transition: background 0.3s ease, color 0.3s ease;
+        }
+        .side-tab:hover {
+          background: #b89b72;
+          color: #111;
+        }
+        .map-block {
+          max-width: 1200px;
+          margin: 0 auto 4rem;
+          display: grid;
+          grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+          gap: 2.5rem;
+          align-items: center;
+          padding-bottom: 4rem;
+          border-bottom: 1px solid rgba(245, 240, 225, 0.05);
+        }
+        .map-frame {
+          width: 100%;
+          height: 340px;
+          border: 1px solid rgba(184, 155, 114, 0.2);
+          border-radius: 18px;
+          filter: grayscale(0.35) contrast(1.05);
+          background: #151515;
+        }
+        .map-btn {
+          display: inline-flex;
+          padding: 0.8rem 1.3rem;
+          border-radius: 50px;
+          border: 1px solid rgba(245, 240, 225, 0.25);
+          color: #f5f0e1;
+          font-size: 0.72rem;
+          letter-spacing: 1.5px;
+          text-transform: uppercase;
+          font-weight: 600;
+          text-decoration: none;
+        }
+        .map-btn.gold {
+          background: #b89b72;
+          border-color: #b89b72;
+          color: #111;
+        }
+        @media (max-width: 860px) {
+          .map-block {
+            grid-template-columns: minmax(0, 1fr);
+          }
+          .map-frame {
+            height: 260px;
+          }
+          .side-tab {
+            padding: 0.9rem 0.45rem;
+            font-size: 0.6rem;
+          }
         }
         .wa-float {
           position: fixed;

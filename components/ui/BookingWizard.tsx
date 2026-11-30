@@ -11,6 +11,7 @@ interface BookingWizardProps {
   initialCheckOut?: string;
   initialGuests?: string;
   initialRoomType?: string;
+  initialUnit?: string;
 }
 
 const GOLD = "#b89b72";
@@ -53,6 +54,7 @@ export const BookingWizard: React.FC<BookingWizardProps> = ({
   initialCheckOut,
   initialGuests,
   initialRoomType,
+  initialUnit,
 }) => {
   const [step, setStep] = useState(1);
   const [checkIn, setCheckIn] = useState(initialCheckIn || addDays(1));
@@ -84,7 +86,7 @@ export const BookingWizard: React.FC<BookingWizardProps> = ({
     fetch("/api/rooms")
       .then((r) => r.json())
       .then((data) => {
-        if (data.success && Array.isArray(data.rooms) && data.rooms.length && data.rooms.every((r: any) => Array.isArray(r.rates))) {
+        if (data.success && Array.isArray(data.rooms) && data.rooms.length && data.rooms.every((r: any) => Array.isArray(r.unitList))) {
           setRoomsList(data.rooms);
         }
       })
@@ -126,11 +128,11 @@ export const BookingWizard: React.FC<BookingWizardProps> = ({
     setCheckOut(initialCheckOut || addDays(2));
     if (initialGuests) setAdults(initialGuests);
     if (initialRoomType) setRoomType(initialRoomType);
-    setOption("");
+    setOption(initialUnit || "");
     gsap.fromTo(modalRef.current, { opacity: 0 }, { opacity: 1, duration: 0.4, ease: "power2.out" });
     gsap.fromTo(contentRef.current, { scale: 0.94, y: 24 }, { scale: 1, y: 0, duration: 0.5, ease: "back.out(1.1)", delay: 0.1 });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isOpen, initialRoomType, initialCheckIn, initialCheckOut]);
+  }, [isOpen, initialRoomType, initialUnit, initialCheckIn, initialCheckOut]);
 
   // Live availability (from bookings saved on this website)
   useEffect(() => {
