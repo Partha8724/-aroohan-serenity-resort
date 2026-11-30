@@ -2,6 +2,7 @@
 // Location: C:\Users\HP\Desktop\aroohan-serenity-resort\lib\enterprise.ts
 
 import fs from "fs";
+import { ROOM_CATALOG } from "./roomCatalog";
 import path from "path";
 
 export interface CRMProfile {
@@ -104,6 +105,11 @@ export interface Room {
   checkOutTime: string;
   cancellationPolicy: string;
   availableCount: number;
+  units?: string[];
+  rates?: { option: string; guests: number; price: number }[];
+  imagesAreGeneral?: boolean;
+  color?: string;
+  theme?: string;
 }
 
 export interface Coupon {
@@ -441,89 +447,7 @@ const defaultEnterpriseData = {
     { channel: "Agoda", lastSyncAt: new Date().toISOString(), status: "ACTIVE", syncedRooms: 3 },
     { channel: "Expedia", lastSyncAt: new Date().toISOString(), status: "ACTIVE", syncedRooms: 3 }
   ] as ChannelSyncState[],
-  rooms: [
-    {
-      id: "room_1",
-      name: "Luxury Serenity Cottage",
-      desc: "A hand-crafted timber cottage with double-glazed panoramic windows overlooking the misty forest canopy.",
-      fullDesc: "A hand-crafted timber cottage with double-glazed panoramic windows overlooking the misty forest canopy. Features a private cedarwood deck, custom wool elements, and an outdoor copper shower.",
-      size: "45 sq m",
-      maxGuests: 2,
-      bedType: "King Size",
-      amenities: [
-        "100% Certified Eco-Conscious Architecture",
-        "Private Outdoor Rainforest Copper Shower",
-        "On-Site Green Solar & Micro-Hydro Power Grid",
-        "Organic Bamboo Linens & Natural Thermal Bedding",
-        "Panoramic Visual Fields Overlooking Protected Wilds"
-      ],
-      price: 350,
-      images: [
-        "/images/my-room.jpg.jpg",
-        "/images/gal-1.jpg",
-        "/images/gal-3.jpg"
-      ],
-      videoUrl: "/videos/my-video.mp4 (2).mp4",
-      checkInTime: "02:00 PM",
-      checkOutTime: "11:00 AM",
-      cancellationPolicy: "Free cancellation up to 48 hours prior to arrival.",
-      availableCount: 3
-    },
-    {
-      id: "room_2",
-      name: "Ocean Vista Villa",
-      desc: "A floating ocean-front sanctuary built on copper pilings. Floor-to-ceiling glass doors open directly to a private deep-water infinity plunge pool.",
-      fullDesc: "A floating ocean-front sanctuary built on copper pilings. Floor-to-ceiling glass doors open directly to a private deep-water infinity plunge pool and marine reef steps. Experience luxury on the water.",
-      size: "60 sq m",
-      maxGuests: 3,
-      bedType: "King Size + Daybed",
-      amenities: [
-        "Floating Ocean-Front Architecture",
-        "Private Deep-Water Infinity Plunge Pool",
-        "Floor-to-Ceiling Glass Doors",
-        "Marine Reef Access Steps",
-        "Eco-Conscious Cooling & Filtration"
-      ],
-      price: 550,
-      images: [
-        "/images/gal-2.jpg",
-        "/images/gal-4.jpg",
-        "/images/gal-1.jpg"
-      ],
-      videoUrl: "/videos/my-video.mp4.mp4",
-      checkInTime: "02:00 PM",
-      checkOutTime: "11:00 AM",
-      cancellationPolicy: "Free cancellation up to 72 hours prior to arrival.",
-      availableCount: 2
-    },
-    {
-      id: "room_3",
-      name: "Forest Canopy Retreat",
-      desc: "Elevated treehouse architecture constructed from native bamboo and light pine. Features an organic skylight for night stargazing.",
-      fullDesc: "Elevated treehouse architecture constructed from native bamboo and light pine. Features an organic skylight for night stargazing, suspended hammocks, and custom solar energy generation panels.",
-      size: "55 sq m",
-      maxGuests: 4,
-      bedType: "Two Double Beds",
-      amenities: [
-        "Elevated Treehouse Construction",
-        "Organic Skylight for Night Stargazing",
-        "Suspended Forest Canopy Hammocks",
-        "Native Bamboo & Light Pine Elements",
-        "Private Cedar Balcony with Valley View"
-      ],
-      price: 450,
-      images: [
-        "/images/my-room.jpg (2).jpg",
-        "/images/gal-3.jpg",
-        "/images/gal-4.jpg"
-      ],
-      videoUrl: "/videos/my-video.mp4 (3).mp4",
-      checkInTime: "02:00 PM",
-      checkOutTime: "11:00 AM",
-      cancellationPolicy: "Free cancellation up to 48 hours prior to arrival.",
-      availableCount: 4
-    }
-  ] as Room[],
+  rooms: ROOM_CATALOG as Room[],
   coupons: [
     {
       id: "cp_1",
@@ -544,7 +468,7 @@ const defaultEnterpriseData = {
   ] as Coupon[]
 };
 
-const readEnterpriseDb = () => {
+export const readEnterpriseDb = () => {
   try {
     if (!fs.existsSync(enterpriseDbPath)) {
       fs.writeFileSync(enterpriseDbPath, JSON.stringify(defaultEnterpriseData, null, 2), "utf-8");
@@ -606,7 +530,7 @@ const readEnterpriseDb = () => {
   }
 };
 
-const writeEnterpriseDb = (data: typeof defaultEnterpriseData) => {
+export const writeEnterpriseDb = (data: typeof defaultEnterpriseData) => {
   try {
     fs.writeFileSync(enterpriseDbPath, JSON.stringify(data, null, 2), "utf-8");
     return true;

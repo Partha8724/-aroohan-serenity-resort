@@ -29,7 +29,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onReserveClick }) => {
       >
         <div style={{ display: "flex", alignItems: "center" }}>
           <img
-            src="/images/logo.png.png"
+            src="/img/logo-gold.png"
             alt="Aroohan Logo"
             style={{
               height: "40px",
@@ -54,7 +54,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onReserveClick }) => {
         </div>
 
         <nav className="desktop-nav" style={{ display: "flex", gap: "2rem", alignItems: "center" }}>
-          {["Home", "Experience", "Suites", "Wellness"].map((item) => (
+          {["Home", "Experience", "Suites", "Arowana", "Contact"].map((item) => (
             <MagneticButton
               key={item}
               data-cursor="Go"
@@ -156,7 +156,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onReserveClick }) => {
           transform: mobileMenuOpen ? "translateY(0)" : "translateY(-100%)",
         }}
       >
-        {["Home", "Experience", "Suites", "Wellness"].map((item) => (
+        {["Home", "Experience", "Suites", "Arowana", "Contact"].map((item) => (
           <a
             key={item}
             href={`#${item.toLowerCase()}`}

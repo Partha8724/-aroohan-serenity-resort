@@ -1,457 +1,743 @@
 import Head from "next/head";
-import type { FormEvent } from "react";
-import s from "../styles/Home.module.css";
-import { resort, stays, lowestPrice, highestPrice, rupees, waLink, goodToKnow, villaAmenities, activities } from "../lib/resort";
+import { useState } from "react";
+import { CustomCursor } from "../components/ui/CustomCursor";
+import { Preloader } from "../components/ui/Preloader";
+import { Navbar } from "../components/ui/Navbar";
+import { HeroScene } from "../components/3d/HeroScene";
+import { RoomExplorer } from "../components/3d/RoomExplorer";
+import { BookingWidget } from "../components/ui/BookingWidget";
+import { GSAPSection } from "../components/animations/GSAPSection";
+import { ParallaxLayer } from "../components/animations/ParallaxLayer";
+import { MagneticButton } from "../components/ui/MagneticButton";
+import { FeedbackModal } from "../components/ui/FeedbackModal";
+import { BookingWizard } from "../components/ui/BookingWizard";
+import { resort, waLink } from "../lib/resort";
+import { ROOM_CATALOG, inr } from "../lib/roomCatalog";
 
-const fullAddress = `${resort.address.line1}, ${resort.address.city}, ${resort.address.state} ${resort.address.pin}`;
-
-const jsonLd = {
-  "@context": "https://schema.org",
-  "@type": "Resort",
-  name: resort.name,
-  url: resort.siteUrl,
-  telephone: resort.phoneIntl,
-  email: resort.email,
-  sameAs: [resort.instagram],
-  checkinTime: "14:00",
-  checkoutTime: "12:00",
-  amenityFeature: villaAmenities.map((a) => ({ "@type": "LocationFeatureSpecification", name: a, value: true })),
-  image: `${resort.siteUrl}/img/river-sunset.jpg`,
-  priceRange: `${rupees(lowestPrice)} - ${rupees(highestPrice)}`,
-  address: {
-    "@type": "PostalAddress",
-    streetAddress: resort.address.line1,
-    addressLocality: resort.address.city,
-    addressRegion: resort.address.state,
-    postalCode: resort.address.pin,
-    addressCountry: "IN",
-  },
-  containsPlace: {
-    "@type": "Restaurant",
-    name: `${resort.restaurant} Restaurant`,
-    telephone: resort.phoneIntl,
-    servesCuisine: ["Indian", "Assamese"],
-  },
-};
-
-function sendEnquiry(e: FormEvent<HTMLFormElement>) {
-  e.preventDefault();
-  const f = new FormData(e.currentTarget);
-  const lines = [
-    "Hello Aroohan, I would like to book a stay.",
-    `Check-in: ${f.get("checkin") || "-"}`,
-    `Check-out: ${f.get("checkout") || "-"}`,
-    `Guests: ${f.get("guests") || "-"}`,
-    `Stay: ${f.get("stay") || "Any"}`,
-  ];
-  window.open(waLink(lines.join("\n")), "_blank", "noopener");
-}
+const lowest = Math.min(...ROOM_CATALOG.map((r) => r.price));
 
 export default function Home() {
+  const [modalData, setModalData] = useState<{
+    isOpen: boolean;
+    title: string;
+    message: string;
+    type: "success" | "schedule" | "info";
+  }>({
+    isOpen: false,
+    title: "",
+    message: "",
+    type: "info",
+  });
+
+  const [wizardData, setWizardData] = useState<{
+    isOpen: boolean;
+    checkIn?: string;
+    checkOut?: string;
+    guests?: string;
+    roomType?: string;
+  }>({
+    isOpen: false,
+  });
+
+  const triggerReserveModal = () => {
+    setWizardData({ isOpen: true, guests: "2" });
+  };
+
   return (
     <>
       <Head>
-        <title>Aroohan Serenity Resort, Chandrapur, Guwahati | Riverside villas and Arowana restaurant</title>
+        <title>Aroohan Serenity Resort | Riverside Villas on the Brahmaputra, Guwahati</title>
         <meta
           name="description"
-          content={`Villas on the Brahmaputra at Chandrapur, 20 km from Guwahati, from ${rupees(lowestPrice)} a night with breakfast. Arowana restaurant on a reclaimed ship, farm tours, kayaking, and weddings and events. Book on WhatsApp or online.`}
+          content={`Aroohan Serenity Resort, Chandrapur, 20 km from Guwahati, on the banks of the Brahmaputra. Villas from ${inr(lowest)} a night incl. GST and breakfast, Arowana restaurant on a reclaimed ship, farm tours, kayaking, weddings and events.`}
         />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
-        <meta name="theme-color" content="#1E3B2F" />
-        <link rel="canonical" href={resort.siteUrl} />
         <link rel="icon" href="/img/logo-gold.png" />
-        <meta property="og:type" content="website" />
         <meta property="og:title" content="Aroohan Serenity Resort, Guwahati" />
-        <meta property="og:description" content="Villas on the Brahmaputra, 20 km from Guwahati, with Arowana, our restaurant on a reclaimed ship." />
-        <meta property="og:image" content={`${resort.siteUrl}/img/river-sunset.jpg`} />
-        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+        <meta property="og:image" content="/img/river-sunset.jpg" />
+        {/* Google Fonts */}
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        <link
+          href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap"
+          rel="stylesheet"
+        />
       </Head>
 
-      <div className={s.page}>
-        <header className={s.header}>
-          <a href="#top" className={s.brand} aria-label="Aroohan Serenity Resort, back to top">
-            <img src="/img/logo-gold.png" alt="" width={68} height={48} />
-            <span>Aroohan</span>
-          </a>
-          <nav className={s.nav} aria-label="Sections">
-            <a href="#stay">Stay</a>
-            <a href="#arowana">Arowana</a>
-            <a href="#events">Events</a>
-            <a href="#visit">Visit</a>
-          </nav>
-          <div className={s.headerActions}>
-            <a className={s.linkBtn} href={`tel:${resort.phoneIntl}`}>Call {resort.phoneDisplay}</a>
-            <a className={s.linkBtn} href={resort.bookingUrl} target="_blank" rel="noopener">
-              Book online
-            </a>
-            <a className={s.btnSmall} href={waLink("Hello Aroohan, I would like to know about rooms and prices.")} target="_blank" rel="noopener">
-              WhatsApp
-            </a>
-          </div>
-        </header>
+      {/* Premium UI overlays */}
+      <div id="scroll-progress" />
+      <Preloader />
+      <CustomCursor />
+      <Navbar onReserveClick={triggerReserveModal} />
 
-        <main id="top">
-          <section className={s.hero}>
-            <picture>
-              <source srcSet="/img/river-sunset.webp" type="image/webp" />
-              <img
-                className={s.heroImg}
-                src="/img/river-sunset.jpg"
-                alt="Aroohan's villas on a wooded hill above the Brahmaputra at sunset"
-                fetchPriority="high"
-              />
-            </picture>
-            <div className={s.heroText}>
-              <h1>Stay above the Brahmaputra.</h1>
-              <p>
-                Villas on two hillocks at Chandrapur, 20 km from Guwahati. Three farms, two ponds, river views from your
-                balcony, and Arowana, our restaurant on a reclaimed ship.
-              </p>
-              <p className={s.from}>
-                From <strong>{rupees(lowestPrice)}</strong> a night, with breakfast
-              </p>
-            </div>
-          </section>
+      <main style={{ minHeight: "100vh", position: "relative" }}>
+        
+        {/* HERO SECTION: The Grand Arrival */}
+        <section
+          id="home"
+          style={{
+            position: "relative",
+            height: "100vh",
+            width: "100vw",
+            display: "flex",
+            flexDirection: "column",
+            justifyContent: "center",
+            alignItems: "center",
+            overflow: "hidden",
+            padding: "0 2rem",
+          }}
+        >
+          {/* Background Hero Video */}
+          <video
+            autoPlay
+            loop
+            muted
+            playsInline
+            poster="/images/pic-1.jpg"
+            style={{
+              position: "absolute",
+              top: 0,
+              left: 0,
+              width: "100%",
+              height: "100%",
+              objectFit: "cover",
+              zIndex: 0,
+            }}
+          >
+            <source src="/videos/hero.mp4.mp4" type="video/mp4" />
+          </video>
 
-          <section className={s.enquiry} aria-labelledby="enquiry-title">
-            <div className={s.band} aria-hidden="true" />
-            <h2 id="enquiry-title">Check dates</h2>
-            <p className={s.muted}>Send your dates on WhatsApp. We reply with what is free and the price.</p>
-            <form className={s.form} onSubmit={sendEnquiry} data-wa-form>
-              <label>
-                Check-in
-                <input type="date" name="checkin" required />
-              </label>
-              <label>
-                Check-out
-                <input type="date" name="checkout" required />
-              </label>
-              <label>
-                Guests
-                <select name="guests" defaultValue="2">
-                  {[1, 2, 3, 4, 5, 6].map((n) => (
-                    <option key={n} value={n}>
-                      {n}
-                    </option>
-                  ))}
-                  <option value="More than 6">More than 6</option>
-                </select>
-              </label>
-              <label>
-                Stay
-                <select name="stay" defaultValue="Any">
-                  <option value="Any">Any</option>
-                  {stays.map((st) => (
-                    <option key={st.id} value={st.name}>
-                      {st.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <button type="submit" className={s.btn}>
-                Send on WhatsApp
-              </button>
-            </form>
-            <p className={s.altBook}>
-              Prefer to book and pay yourself?{" "}
-              <a href={resort.bookingUrl} target="_blank" rel="noopener">
-                Book online
-              </a>
-            </p>
-          </section>
+          {/* Dark Overlay for Video Readability */}
+          <div
+            style={{
+              position: "absolute",
+              top: 0,
+              left: 0,
+              width: "100%",
+              height: "100%",
+              background: "linear-gradient(to bottom, rgba(17, 17, 17, 0.4) 0%, rgba(17, 17, 17, 0.85) 100%)",
+              zIndex: 0,
+            }}
+          />
 
-          <section className={s.season} aria-labelledby="season-title">
-            <div>
-              <h2 id="season-title">New Year&rsquo;s Eve by the river</h2>
-              <p>
-                Spend 31 December at Aroohan with a stay and New Year&rsquo;s Eve dinner at Arowana. Packages for couples and
-                families. With only a few villas, they fill early.
-              </p>
-            </div>
-            <a
-              className={s.btnLight}
-              href={waLink("Hello Aroohan, please send me the New Year's Eve package details and price.")}
-              target="_blank"
-              rel="noopener"
+          {/* Background 3D Particle Scene */}
+          <HeroScene />
+
+          <GSAPSection
+            className="hero-content"
+            style={{
+              position: "relative",
+              zIndex: 1,
+              textAlign: "center",
+              display: "flex",
+              flexDirection: "column",
+              alignItems: "center",
+              gap: "1.5rem",
+              marginTop: "4rem",
+            }}
+          >
+            <span
+              className="fade-in-up"
+              style={{
+                fontSize: "0.85rem",
+                letterSpacing: "8px",
+                color: "#b89b72",
+                fontWeight: 500,
+                textTransform: "uppercase",
+              }}
             >
-              Ask for the New Year package
-            </a>
-          </section>
+              On the Banks of the Brahmaputra
+            </span>
+            
+            <h1
+              className="fade-in-up"
+              style={{
+                fontSize: "clamp(2.5rem, 6vw, 5rem)",
+                fontWeight: 300,
+                letterSpacing: "4px",
+                lineHeight: "1.1",
+                textTransform: "uppercase",
+                color: "#f5f0e1",
+                margin: 0,
+                maxWidth: "900px",
+              }}
+            >
+              Redefining <span style={{ fontStyle: "italic", color: "#b89b72" }}>Serenity</span>
+            </h1>
 
-          <section id="stay" className={s.stay} aria-labelledby="stay-title">
-            <div className={s.sectionHead}>
-              <h2 id="stay-title">Villas and rooms</h2>
-              <p className={s.muted}>
-                Prices are per night for the whole room or villa. Holiday dates can differ, so we confirm the price when
-                you book.
-              </p>
-            </div>
-
-            <div className={s.stayLayout}>
-              <figure className={s.stayPhoto}>
-                <picture>
-                  <source srcSet="/img/cliff-villas.webp" type="image/webp" />
-                  <img
-                    src="/img/cliff-villas.jpg"
-                    alt="Aerial view of two Aroohan villas among trees on a rocky point in the river"
-                    loading="lazy"
-                  />
-                </picture>
-                <figcaption>Villas on the rocky point, seen from above</figcaption>
-              </figure>
-
-              <ul className={s.rates}>
-                {stays.map((st) => (
-                  <li key={st.id} className={s.rateItem}>
-                    <div className={s.rateHead}>
-                      <h3>{st.name}</h3>
-                      <p>{st.summary}</p>
-                    </div>
-                    <table className={s.rateTable}>
-                      <caption className={s.srOnly}>{st.name} prices per night</caption>
-                      <tbody>
-                        {st.units.map((u) => (
-                          <tr key={u.label}>
-                            <th scope="row">{u.label}</th>
-                            <td>
-                              {u.rates.map((r) => (
-                                <span key={r.guests} className={s.price}>
-                                  <strong>{rupees(r.price)}</strong> for {r.guests}
-                                </span>
-                              ))}
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                    <a
-                      className={s.textLink}
-                      href={waLink(`Hello Aroohan, is a ${st.name} free on my dates? Check-in: , Check-out: , Guests: `)}
-                      target="_blank"
-                      rel="noopener"
-                    >
-                      Ask about {st.name}
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            <div className={s.facts}>
-              <div>
-                <h3>Good to know</h3>
-                <ul>
-                  {goodToKnow.map((g) => (
-                    <li key={g}>{g}</li>
-                  ))}
-                </ul>
-              </div>
-              <div>
-                <h3>In the villas</h3>
-                <ul className={s.amenities}>
-                  {villaAmenities.map((a) => (
-                    <li key={a}>{a}</li>
-                  ))}
-                </ul>
-              </div>
-            </div>
-          </section>
-
-          <section id="arowana" className={s.arowana} aria-labelledby="arowana-title">
-            <p className={s.arowanaKicker}>Our restaurant on the river</p>
-            <h2 id="arowana-title" className={s.arowanaName}>
-              Arowana
-            </h2>
-            <div className={s.arowanaBody}>
-              <p>
-                Arowana is built on a reclaimed ship on the Brahmaputra. We serve Indian and local Assamese food, indoors or
-                out on deck, with the river all around. Keep watching the water: Gangetic dolphins come by.
-              </p>
-              <p>
-                It seats {resort.restaurantSeats} and is open to everyone, not only resort guests. Come out of the city for a
-                long lunch, bring the family on a Sunday, or book the whole place for a birthday or an office party. Staying
-                guests can also order meals to their villa.
-              </p>
-              <div className={s.actions}>
-                <a
-                  className={s.btnGold}
-                  href={waLink("Hello Arowana, I would like to book a table. Date: , Time: , People: ")}
-                  target="_blank"
-                  rel="noopener"
-                >
-                  Book a table
-                </a>
-                <a
-                  className={s.btnGhost}
-                  href={waLink("Hello Arowana, I would like to plan a party. Date: , People: , Occasion: ")}
-                  target="_blank"
-                  rel="noopener"
-                >
-                  Plan a party
-                </a>
-              </div>
-            </div>
-          </section>
-
-          <section className={s.todo} aria-labelledby="todo-title">
-            <h2 id="todo-title" className={s.sectionTitle}>
-              While you are here
-            </h2>
-            <div className={s.mosaic}>
-              <figure className={s.tall}>
-                <picture>
-                  <source srcSet="/img/kayaking.webp" type="image/webp" />
-                  <img src="/img/kayaking.jpg" alt="A guest kayaking on calm water at dusk" loading="lazy" />
-                </picture>
-                <figcaption>
-                  <strong>Kayaking</strong> on still water in the evening
-                </figcaption>
-              </figure>
-              <figure>
-                <picture>
-                  <source srcSet="/img/pond-boat.webp" type="image/webp" />
-                  <img src="/img/pond-boat.jpg" alt="A wooden boat on a green pond below tall trees" loading="lazy" />
-                </picture>
-                <figcaption>
-                  <strong>The pond</strong> under the trees
-                </figcaption>
-              </figure>
-              <div className={s.activityList}>
-                <ul>
-                  {activities.map((a) => (
-                    <li key={a.name}>
-                      <strong>{a.name}</strong> {a.note}
-                    </li>
-                  ))}
-                </ul>
-                <p className={s.muted}>Pobitora Wildlife Sanctuary, home of the one-horned rhino, is about 30 minutes away by car.</p>
-              </div>
-            </div>
-          </section>
-
-          <section id="events" className={s.events} aria-labelledby="events-title">
-            <figure className={s.eventsPhoto}>
-              <picture>
-                <source srcSet="/img/riverside-wedding.webp" type="image/webp" />
-                <img
-                  src="/img/riverside-wedding.jpg"
-                  alt="A wedding ceremony set up on the riverside lawn, with white drapes and chairs"
-                  loading="lazy"
-                />
-              </picture>
-            </figure>
-            <div className={s.eventsText}>
-              <h2 id="events-title">Weddings and events by the river</h2>
-              <p>
-                Hold your celebration on the riverside lawn among the teak trees, or in our Mongolian yurt. Food comes from
-                Arowana, and your family can stay in the villas.
-              </p>
-              <ul className={s.eventTypes}>
-                <li>
-                  <strong>Destination weddings</strong> ceremony, reception and stays in one package
-                </li>
-                <li>
-                  <strong>Family occasions</strong> birthdays, anniversaries, reunions and holiday get-togethers
-                </li>
-                <li>
-                  <strong>Company events</strong> conferences, team outings and retreats
-                </li>
-              </ul>
-              <a
-                className={s.btn}
-                href={waLink("Hello Aroohan, I would like to plan an event. Type: , Date: , Guests: ")}
-                target="_blank"
-                rel="noopener"
-              >
-                Plan an event
-              </a>
-            </div>
-          </section>
-
-          <section id="visit" className={s.visit} aria-labelledby="visit-title">
-            <div className={s.visitText}>
-              <h2 id="visit-title">Find us</h2>
-              <p className={s.muted}>On the banks of the Brahmaputra, about 20 km from Guwahati.</p>
-              <address>
-                {resort.name}
-                <br />
-                {resort.address.line1}
-                <br />
-                {resort.address.city}, {resort.address.state} {resort.address.pin}
-              </address>
-              <ul className={s.contactList}>
-                <li>
-                  <span>Phone</span>
-                  <a href={`tel:${resort.phoneIntl}`}>{resort.phoneDisplay}</a>
-                </li>
-                <li>
-                  <span>WhatsApp</span>
-                  <a href={waLink("Hello Aroohan")} target="_blank" rel="noopener">
-                    {resort.phoneDisplay}
-                  </a>
-                </li>
-                <li>
-                  <span>Toll-free</span>
-                  <a href={`tel:${resort.tollFreeTel}`}>{resort.tollFreeDisplay}</a>
-                </li>
-                <li>
-                  <span>Email</span>
-                  <a href={`mailto:${resort.email}`}>{resort.email}</a>
-                </li>
-              </ul>
-              <a className={s.btn} href={resort.mapsLink} target="_blank" rel="noopener">
-                Get directions
-              </a>
-            </div>
-            <iframe
-              className={s.map}
-              title={`Map showing ${resort.name}, ${fullAddress}`}
-              src={resort.mapsEmbed}
-              loading="lazy"
-              referrerPolicy="no-referrer-when-downgrade"
-            />
-          </section>
-        </main>
-
-        <footer className={s.footer}>
-          <div className={s.band} aria-hidden="true" />
-          <div className={s.footerInner}>
-            <img src="/img/logo-white.png" alt="Aroohan, A Serenity Park" width={120} height={85} loading="lazy" />
-            <p>
-              {fullAddress}
-              <br />
-              <a href={`tel:${resort.phoneIntl}`}>{resort.phoneDisplay}</a>
-              <br />
-              <a href={`mailto:${resort.email}`}>{resort.email}</a>
-              <br />
-              <a href={resort.instagram} target="_blank" rel="noopener">
-                Instagram
-              </a>
+            <p
+              className="fade-in-up"
+              style={{
+                fontSize: "1rem",
+                color: "rgba(245, 240, 225, 0.7)",
+                maxWidth: "600px",
+                lineHeight: "1.7",
+                margin: "0 0 2rem 0",
+              }}
+            >
+              Riverside villas at Chandrapur, 20 km from Guwahati, with three farms, two ponds, two hillocks and Arowana, our restaurant on a reclaimed ship. Villas from {inr(lowest)} a night, including GST and breakfast.
             </p>
-            <p className={s.copy}>&copy; {new Date().getFullYear()} {resort.name}</p>
+
+            {/* Glassmorphic Booking Widget */}
+            <div className="fade-in-up" id="booking" style={{ width: "100%", display: "flex", justifyContent: "center" }}>
+              <BookingWidget
+                onCheckAvailability={(details) =>
+                  setWizardData({
+                    isOpen: true,
+                    checkIn: details.checkIn,
+                    checkOut: details.checkOut,
+                    guests: details.guests,
+                  })
+                }
+              />
+            </div>
+          </GSAPSection>
+        </section>
+
+        {/* EXPERIENCE SECTION: Parallax Journey */}
+        <section
+          id="experience"
+          style={{
+            padding: "8rem 2rem",
+            position: "relative",
+            zIndex: 2,
+            backgroundColor: "#0d0d0d",
+            overflow: "hidden",
+          }}
+        >
+          <div style={{ maxWidth: "1200px", margin: "0 auto" }}>
+            <GSAPSection className="experience-header" style={{ marginBottom: "6rem" }}>
+              <span
+                className="fade-in-up"
+                style={{
+                  fontSize: "0.75rem",
+                  letterSpacing: "4px",
+                  color: "#b89b72",
+                  fontWeight: 600,
+                  textTransform: "uppercase",
+                }}
+              >
+                The Resort
+              </span>
+              <h2
+                className="fade-in-up"
+                style={{
+                  fontSize: "clamp(2rem, 4vw, 3.2rem)",
+                  fontWeight: 300,
+                  letterSpacing: "2px",
+                  color: "#f5f0e1",
+                  margin: "1rem 0 0 0",
+                  textTransform: "uppercase",
+                }}
+              >
+                Life by the River
+              </h2>
+              <div className="line-reveal" style={{ height: "1px", backgroundColor: "#b89b72", marginTop: "1.5rem", opacity: 0.3 }} />
+            </GSAPSection>
+
+            {/* Parallax Grid Layout wrapped in GSAPSection for zoom activations */}
+            <GSAPSection>
+              <div
+                style={{
+                  display: "grid",
+                  gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))",
+                  gap: "4rem",
+                  alignItems: "center",
+                }}
+              >
+                {/* Left Column: Lake Boat card */}
+                <ParallaxLayer speed={-0.12}>
+                  <div
+                    className="glass card-hover-effect"
+                    onClick={() =>
+                      setModalData({
+                        isOpen: true,
+                        title: "Farms, Ponds & Hillocks",
+                        message: "Aroohan stands on the banks of the Brahmaputra at Chandrapur, about 20 km from Guwahati, on the site of a former brick works.\n\nThe resort has three farms, two ponds and two hillocks. Take a farm tour of our organic poultry, piggery, fisheries and vegetable gardens, go kayaking, fishing (for staying guests), bird watching or cycling, and end the day with a barbecue made from our own produce.\n\nChildren have a playground and board games. Pobitora Wildlife Sanctuary is about 30 minutes away by car.",
+                        type: "info",
+                      })
+                    }
+                    style={{
+                      borderRadius: "16px",
+                      overflow: "hidden",
+                      border: "1px solid rgba(184, 155, 114, 0.15)",
+                      display: "flex",
+                      flexDirection: "column",
+                      position: "relative",
+                      boxShadow: "0 20px 40px rgba(0,0,0,0.3)",
+                      cursor: "pointer",
+                    }}
+                  >
+                    <div style={{ height: "300px", width: "100%", position: "relative", overflow: "hidden" }}>
+                      <img
+                        className="zoom-in-bg"
+                        src="/images/gal-1.jpg"
+                        alt="Kayaking at Aroohan Serenity Resort"
+                        style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                      />
+                    </div>
+                    <div style={{ padding: "2.5rem", display: "flex", flexDirection: "column", gap: "1rem" }}>
+                      <h3
+                        style={{
+                          color: "#f5f0e1",
+                          fontFamily: "var(--font-family)",
+                          fontSize: "1.6rem",
+                          fontWeight: 400,
+                          margin: 0,
+                        }}
+                      >
+                        Farms, Ponds & Hillocks
+                      </h3>
+                      <p style={{ color: "rgba(245, 240, 225, 0.6)", fontSize: "0.95rem", lineHeight: "1.8", margin: 0 }}>
+                        Three farms, two ponds and two hillocks by the Brahmaputra. Kayaking, fishing, bird watching, cycling, farm tours and a playground for the children.
+                      </p>
+                    </div>
+                  </div>
+                </ParallaxLayer>
+
+                {/* Right Column: Wedding / Event card */}
+                <ParallaxLayer speed={0.08}>
+                  <div
+                    className="glass card-hover-effect"
+                    onClick={() =>
+                      setModalData({
+                        isOpen: true,
+                        title: "Weddings & Events",
+                        message: "Destination weddings: ceremony and reception as an all-inclusive package, with stays for your family.\n\nPrivate events: birthdays, anniversaries, family reunions and holiday get-togethers, with catering and decoration planned for you.\n\nCorporate events: conferences, team building and business retreats.\n\nVenues include the riverside lawn among the teak trees and our Mongolian yurt.\n\nCall " + resort.phoneDisplay + " or message us on WhatsApp to plan your event.",
+                        type: "info",
+                      })
+                    }
+                    style={{
+                      borderRadius: "16px",
+                      overflow: "hidden",
+                      border: "1px solid rgba(184, 155, 114, 0.15)",
+                      display: "flex",
+                      flexDirection: "column",
+                      position: "relative",
+                      boxShadow: "0 20px 40px rgba(0,0,0,0.3)",
+                      cursor: "pointer",
+                    }}
+                  >
+                    <div style={{ height: "300px", width: "100%", position: "relative", overflow: "hidden" }}>
+                      <img
+                        className="zoom-in-bg"
+                        src="/images/gal-2.jpg"
+                        alt="Wedding ceremony on the riverside lawn at Aroohan"
+                        style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                      />
+                    </div>
+                    <div style={{ padding: "2.5rem", display: "flex", flexDirection: "column", gap: "1rem" }}>
+                      <h3
+                        style={{
+                          color: "#f5f0e1",
+                          fontSize: "1.6rem",
+                          fontWeight: 400,
+                          margin: 0,
+                        }}
+                      >
+                        Weddings & Events
+                      </h3>
+                      <p style={{ color: "rgba(245, 240, 225, 0.6)", fontSize: "0.95rem", lineHeight: "1.8", margin: 0 }}>
+                        Destination weddings, birthdays, anniversaries and company events on the riverside lawn among the teak trees, or in our Mongolian yurt.
+                      </p>
+                    </div>
+                  </div>
+                </ParallaxLayer>
+              </div>
+            </GSAPSection>
+          </div>
+        </section>
+
+        {/* SUITES SECTION: 3D Room Explorer */}
+        <section
+          id="suites"
+          style={{
+            padding: "8rem 2rem",
+            backgroundColor: "#111111",
+            position: "relative",
+            zIndex: 2,
+            overflow: "hidden",
+          }}
+        >
+          {/* Deep Parallax Background of cottages aerial */}
+          <div
+            style={{
+              position: "absolute",
+              top: 0,
+              left: 0,
+              width: "100%",
+              height: "100%",
+              backgroundImage: "url('/images/gal-3.jpg')",
+              backgroundSize: "cover",
+              backgroundPosition: "center",
+              opacity: 0.08,
+              filter: "blur(4px)",
+              pointerEvents: "none",
+            }}
+          />
+
+          <div style={{ maxWidth: "1200px", margin: "0 auto", position: "relative", zIndex: 1 }}>
+            <GSAPSection className="suites-header" style={{ textAlign: "center", marginBottom: "4rem" }}>
+              <span
+                className="fade-in-up"
+                style={{
+                  fontSize: "0.75rem",
+                  letterSpacing: "4px",
+                  color: "#b89b72",
+                  fontWeight: 600,
+                  textTransform: "uppercase",
+                }}
+              >
+                Rooms & Villas
+              </span>
+              <h2
+                className="fade-in-up"
+                style={{
+                  fontSize: "clamp(2rem, 4vw, 3.2rem)",
+                  fontWeight: 300,
+                  letterSpacing: "2px",
+                  color: "#f5f0e1",
+                  margin: "1rem 0 0 0",
+                  textTransform: "uppercase",
+                }}
+              >
+                3D Room Explorer
+              </h2>
+              <div className="line-reveal" style={{ height: "1px", backgroundColor: "#b89b72", width: "100%", maxWidth: "200px", margin: "1.5rem auto 0 auto", opacity: 0.3 }} />
+              <p
+                className="fade-in-up"
+                style={{
+                  color: "rgba(245, 240, 225, 0.5)",
+                  fontSize: "0.95rem",
+                  marginTop: "1rem",
+                }}
+              >
+                Swipe or use the arrows to browse. Tap a card for photos, details and every rate, all including GST and breakfast.
+              </p>
+            </GSAPSection>
+
+            {/* Room Explorer 3D Carousel & 360 viewer */}
+            <RoomExplorer
+              onBookNow={(roomType) => {
+                setWizardData({ isOpen: true, guests: "2", roomType });
+              }}
+            />
+          </div>
+        </section>
+
+        {/* WELLNESS SECTION: Luxury Details */}
+        <section
+          id="arowana"
+          style={{
+            padding: "8rem 2rem",
+            backgroundColor: "#0d0d0d",
+            position: "relative",
+            zIndex: 2,
+            overflow: "hidden",
+          }}
+        >
+          <div style={{ maxWidth: "1200px", margin: "0 auto", display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))", gap: "6rem", alignItems: "center" }}>
+            
+            <GSAPSection className="wellness-left">
+              <span
+                className="fade-in-up"
+                style={{
+                  fontSize: "0.75rem",
+                  letterSpacing: "4px",
+                  color: "#b89b72",
+                  fontWeight: 600,
+                  textTransform: "uppercase",
+                }}
+              >
+                Our Restaurant
+              </span>
+              <h2
+                className="fade-in-up"
+                style={{
+                  fontSize: "2.6rem",
+                  fontWeight: 300,
+                  color: "#f5f0e1",
+                  margin: "1rem 0 1.5rem 0",
+                  textTransform: "uppercase",
+                  letterSpacing: "1px",
+                }}
+              >
+                Arowana
+              </h2>
+              <div className="line-reveal" style={{ height: "1px", backgroundColor: "#b89b72", marginTop: "1.5rem", opacity: 0.3 }} />
+              <p className="fade-in-up" style={{ color: "rgba(245, 240, 225, 0.6)", lineHeight: "1.8", marginBottom: "2rem" }}>
+                Arowana is built on a reclaimed ship on the Brahmaputra. Enjoy Indian and local Assamese food indoors or out on deck, with river views and, if you are lucky, Gangetic dolphins. Open to everyone, not only resort guests, with in-room dining for staying guests.
+              </p>
+              
+              <div className="fade-in-up">
+                <MagneticButton data-cursor="Book">
+                  <a
+                    className="button"
+                    href={waLink("Hello Arowana, I would like to book a table. Date: , Time: , Number of people: ")}
+                    target="_blank"
+                    rel="noopener"
+                    style={{ display: "inline-block", textDecoration: "none", borderRadius: "50px", padding: "1rem 2.5rem", fontSize: "0.85rem", letterSpacing: "2px", textTransform: "uppercase" }}
+                  >
+                    Book a Table
+                  </a>
+                </MagneticButton>
+              </div>
+            </GSAPSection>
+
+            <GSAPSection style={{ width: "100%", height: "100%" }}>
+              <ParallaxLayer speed={0.05} className="wellness-right">
+                <div
+                  className="glass"
+                  style={{
+                    border: "1px solid rgba(184, 155, 114, 0.2)",
+                    borderRadius: "16px",
+                    overflow: "hidden",
+                    boxShadow: "0 25px 50px rgba(0,0,0,0.3)",
+                  }}
+                >
+                  <div style={{ height: "250px", width: "100%", position: "relative", overflow: "hidden" }}>
+                    <img
+                      className="zoom-in-bg"
+                      src="/images/gal-4.jpg"
+                      alt="Boat on the pond at Aroohan"
+                      style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                    />
+                  </div>
+                  <div style={{ padding: "3rem 2.5rem" }}>
+                    <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "flex", flexDirection: "column", gap: "1.5rem" }}>
+                      {[
+                        {
+                          time: "Morning",
+                          title: "Farm Tour",
+                          desc: "Walk through our organic poultry farm, piggery, fisheries and vegetable gardens, where much of Arowana's food comes from."
+                        },
+                        {
+                          time: "Midday",
+                          title: "Lunch at Arowana",
+                          desc: "Indian and local Assamese food on our reclaimed ship by the river. Keep an eye on the water for Gangetic dolphins."
+                        },
+                        {
+                          time: "Afternoon",
+                          title: "Kayaking, Fishing & Cycling",
+                          desc: "Paddle on the pond, try fishing (for staying guests), cycle around the grounds or go bird watching on the hillocks. Children have a playground and board games."
+                        },
+                        {
+                          time: "Evening",
+                          title: "Sunset & Barbecue",
+                          desc: "Watch the sun go down over the Brahmaputra, then enjoy a barbecue made with produce from our own farms."
+                        },
+                      ].map((item, idx) => (
+                        <li
+                          key={idx}
+                          onClick={() => setModalData({ isOpen: true, title: item.title, message: item.desc, type: "info" })}
+                          style={{
+                            display: "flex",
+                            flexDirection: "column",
+                            gap: "0.3rem",
+                            borderBottom: idx !== 3 ? "1px solid rgba(245, 240, 225, 0.08)" : "none",
+                            paddingBottom: idx !== 3 ? "1.2rem" : "0",
+                            cursor: "pointer",
+                          }}
+                          className="rhythm-item"
+                        >
+                          <span style={{ fontSize: "0.75rem", color: "#b89b72", fontWeight: 600, letterSpacing: "1px" }}>
+                            {item.time}
+                          </span>
+                          <span style={{ fontSize: "1.05rem", color: "#f5f0e1", fontWeight: 400 }}>
+                            {item.title}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                </div>
+              </ParallaxLayer>
+            </GSAPSection>
+          </div>
+        </section>
+
+        {/* FOOTER */}
+        <footer
+          id="contact"
+          style={{
+            backgroundColor: "#080808",
+            padding: "5rem 2rem",
+            borderTop: "1px solid rgba(255, 255, 255, 0.03)",
+            position: "relative",
+            zIndex: 2,
+          }}
+        >
+          <div
+            style={{
+              maxWidth: "1200px",
+              margin: "0 auto",
+              display: "flex",
+              flexWrap: "wrap",
+              justifyContent: "space-between",
+              gap: "4rem",
+            }}
+          >
+            <div style={{ display: "flex", flexDirection: "column", gap: "1rem", maxWidth: "300px" }}>
+              <div style={{ display: "flex", alignItems: "center", marginBottom: "0.5rem" }}>
+                <img
+                  src="/img/logo-gold.png"
+                  alt="Aroohan Logo"
+                  style={{
+                    height: "50px",
+                    objectFit: "contain",
+                  }}
+                  onError={(e) => {
+                    e.currentTarget.style.display = "none";
+                    const parent = e.currentTarget.parentElement;
+                    if (parent) {
+                      const fallbackText = document.createElement("h3");
+                      fallbackText.innerText = "AROOHAN";
+                      fallbackText.style.color = "#f5f0e1";
+                      fallbackText.style.letterSpacing = "3px";
+                      fallbackText.style.textTransform = "uppercase";
+                      fallbackText.style.margin = "0";
+                      parent.appendChild(fallbackText);
+                    }
+                  }}
+                />
+              </div>
+              <p style={{ color: "rgba(245, 240, 225, 0.4)", fontSize: "0.85rem", lineHeight: "1.7", margin: 0 }}>
+                Riverside villas, farms and the Arowana restaurant on the banks of the Brahmaputra at Chandrapur, Guwahati.
+              </p>
+            </div>
+
+            <div style={{ display: "flex", gap: "4rem" }}>
+              <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
+                <h4 style={{ color: "#b89b72", fontSize: "0.8rem", letterSpacing: "2px", textTransform: "uppercase", margin: 0 }}>
+                  Contact
+                </h4>
+                <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem", fontSize: "0.85rem", color: "rgba(245, 240, 225, 0.6)" }}>
+                  <a href={`tel:${resort.phoneIntl}`} style={{ color: "inherit" }}>
+                    Phone: {resort.phoneDisplay}
+                  </a>
+                  <a href={waLink("Hello Aroohan")} target="_blank" rel="noopener" style={{ color: "inherit" }}>
+                    WhatsApp: {resort.phoneDisplay}
+                  </a>
+                  <a href={`tel:${resort.tollFreeTel}`} style={{ color: "inherit" }}>
+                    Toll-free: {resort.tollFreeDisplay}
+                  </a>
+                  <a href={`mailto:${resort.email}`} style={{ color: "inherit" }}>
+                    {resort.email}
+                  </a>
+                  <a href={resort.instagram} target="_blank" rel="noopener" style={{ color: "inherit" }}>
+                    Instagram
+                  </a>
+                </div>
+              </div>
+
+              <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
+                <h4 style={{ color: "#b89b72", fontSize: "0.8rem", letterSpacing: "2px", textTransform: "uppercase", margin: 0 }}>
+                  Sanctuary
+                </h4>
+                <div
+                  style={{ display: "flex", flexDirection: "column", gap: "0.5rem", fontSize: "0.85rem", color: "rgba(245, 240, 225, 0.6)", cursor: "pointer", textDecoration: "underline" }}
+                  onClick={() =>
+                    setModalData({
+                      isOpen: true,
+                      title: "Our Location",
+                      message: "Aroohan Serenity Resort\nChandrapur Bagicha Road, Guwahati, Assam 781150\n\nOn the banks of the Brahmaputra, about 20 km from Guwahati and about 30 minutes from Pobitora Wildlife Sanctuary.\n\nSearch \"Aroohan Serenity Resort\" on Google Maps for directions.",
+                      type: "info",
+                    })
+                  }
+                >
+                  <span>Chandrapur Bagicha Road</span>
+                  <span>Guwahati, Assam 781150</span>
+                  <a href={resort.mapsLink} target="_blank" rel="noopener" style={{ color: "#b89b72" }} onClick={(e) => e.stopPropagation()}>
+                    Get directions
+                  </a>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div
+            style={{
+              maxWidth: "1200px",
+              margin: "4rem auto 0 auto",
+              paddingTop: "2rem",
+              borderTop: "1px solid rgba(245, 240, 225, 0.05)",
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              fontSize: "0.75rem",
+              color: "rgba(245, 240, 225, 0.3)",
+            }}
+          >
+            <span>© {new Date().getFullYear()} Aroohan Serenity Resort. All Rights Reserved.</span>
+            <span>DESIGNED BY ANTIGRAVITY</span>
           </div>
         </footer>
+      </main>
 
-        <div className={s.mobileBar}>
-          <a href={`tel:${resort.phoneIntl}`}>Call</a>
-          <a href={waLink("Hello Aroohan, I would like to know about rooms and prices.")} target="_blank" rel="noopener">
-            WhatsApp
-          </a>
-        </div>
-      </div>
+      {/* Floating WhatsApp button */}
+      <a
+        href={waLink("Hello Aroohan, I would like to know about rooms and prices.")}
+        target="_blank"
+        rel="noopener"
+        aria-label="Chat with us on WhatsApp"
+        className="wa-float"
+      >
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="#111" aria-hidden="true">
+          <path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.5 0-3-.4-4.3-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.9c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2c0 1.3.9 2.5 1 2.7.1.2 1.8 2.8 4.4 3.9 1.6.7 2.3.8 3.1.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3z" />
+        </svg>
+      </a>
+
+      {/* Global Interactive Feedback Modal */}
+      <FeedbackModal
+        isOpen={modalData.isOpen}
+        onClose={() => setModalData((prev) => ({ ...prev, isOpen: false }))}
+        title={modalData.title}
+        message={modalData.message}
+        type={modalData.type}
+      />
+
+      {/* Dynamic Booking Engine Wizard */}
+      <BookingWizard
+        isOpen={wizardData.isOpen}
+        onClose={() => setWizardData((prev) => ({ ...prev, isOpen: false }))}
+        initialCheckIn={wizardData.checkIn}
+        initialCheckOut={wizardData.checkOut}
+        initialGuests={wizardData.guests}
+        initialRoomType={wizardData.roomType}
+      />
 
       <style jsx global>{`
-        html,
-        body {
-          background: #f2f4f0;
-          color: #17231d;
-          overflow-x: clip;
-          scroll-behavior: smooth;
+        .card-hover-effect {
+          transition: transform 0.4s cubic-bezier(0.23, 1, 0.32, 1), box-shadow 0.4s cubic-bezier(0.23, 1, 0.32, 1);
         }
-        @media (prefers-reduced-motion: reduce) {
-          html {
-            scroll-behavior: auto;
-          }
+        .card-hover-effect:hover {
+          transform: translateY(-8px);
+          box-shadow: 0 30px 60px rgba(0, 0, 0, 0.5) !important;
+        }
+        .rhythm-item {
+          transition: transform 0.3s ease, opacity 0.3s ease;
+        }
+        .wa-float {
+          position: fixed;
+          right: 20px;
+          bottom: 20px;
+          z-index: 9000;
+          width: 58px;
+          height: 58px;
+          border-radius: 50%;
+          background: #b89b72;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+          transition: transform 0.2s ease;
+        }
+        .wa-float:hover {
+          transform: scale(1.08);
+        }
+        .rhythm-item:hover {
+          transform: translateX(6px);
+          opacity: 0.85;
         }
       `}</style>
     </>
