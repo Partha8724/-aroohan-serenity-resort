@@ -518,9 +518,9 @@ export default function Home() {
                   <div style={{ height: "250px", width: "100%", position: "relative", overflow: "hidden" }}>
                     <img
                       className="zoom-in-bg"
-                      src="/images/gal-4.jpg"
-                      alt="Boat on the pond at Aroohan"
-                      style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                      src="/img/rooms/resort-aerial.jpg"
+                      alt="Arowana, our restaurant on a reclaimed ship, with the villas by the Brahmaputra"
+                      style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "50% 80%" }}
                     />
                   </div>
                   <div style={{ padding: "3rem 2.5rem" }}>

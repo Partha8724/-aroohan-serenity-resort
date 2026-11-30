@@ -23,7 +23,7 @@ export const PARTY_HALL = {
   summary:
     "Our restaurant on a reclaimed ship by the Brahmaputra seats 150 guests, with indoor and outdoor seating. Book it for birthdays, anniversaries, kitty parties, office lunches and family get-togethers.",
   facts: ["Seats 150 guests", "Indoor and outdoor seating", "River views", "Indian and local Assamese food"],
-  image: "/img/river-sunset.jpg",
+  image: "/img/rooms/resort-aerial.jpg",
 };
 
 export const EVENT_AREAS = [
@@ -35,7 +35,7 @@ export const EVENT_AREAS = [
   {
     name: "Arowana",
     text: "Our 150-seat restaurant on a reclaimed ship, with indoor and outdoor seating. Ideal for parties and dinners.",
-    image: "/img/river-sunset.jpg",
+    image: "/img/rooms/resort-aerial.jpg",
   },
   {
     name: "The Mongolian Yurt",

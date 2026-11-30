@@ -196,6 +196,9 @@
               "guests": 3,
               "price": 7050
             }
+          ],
+          "images": [
+            "/img/rooms/hornbill-room-2.jpg"
           ]
         },
         {
@@ -211,6 +214,9 @@
               "guests": 3,
               "price": 6550
             }
+          ],
+          "images": [
+            "/img/rooms/hornbill-room-1.jpg"
           ]
         },
         {
@@ -226,6 +232,9 @@
               "guests": 3,
               "price": 6550
             }
+          ],
+          "images": [
+            "/img/rooms/hornbill-room-1.jpg"
           ]
         },
         {
@@ -241,15 +250,18 @@
               "guests": 3,
               "price": 7050
             }
+          ],
+          "images": [
+            "/img/rooms/hornbill-room-2.jpg"
           ]
         }
       ],
       "images": [
-        "/img/river-sunset.jpg",
-        "/img/kayaking.jpg",
-        "/img/pond-boat.jpg"
+        "/img/rooms/hornbill-room-1.jpg",
+        "/img/rooms/hornbill-room-2.jpg",
+        "/img/rooms/resort-aerial.jpg",
+        "/img/rooms/pool.jpg"
       ],
-      "imagesAreGeneral": true,
       "color": "#3d1f1a",
       "theme": "#e1caa0",
       "units": [
@@ -359,9 +371,10 @@
         }
       ],
       "images": [
+        "/img/rooms/pool.jpg",
+        "/img/rooms/resort-aerial.jpg",
         "/img/cliff-villas.jpg",
-        "/img/river-sunset.jpg",
-        "/img/kayaking.jpg"
+        "/img/river-sunset.jpg"
       ],
       "imagesAreGeneral": true,
       "color": "#1a3644",
@@ -458,8 +471,9 @@
       ],
       "images": [
         "/img/riverside-wedding.jpg",
-        "/img/river-sunset.jpg",
-        "/img/cliff-villas.jpg"
+        "/img/rooms/resort-aerial.jpg",
+        "/img/rooms/pool.jpg",
+        "/img/river-sunset.jpg"
       ],
       "imagesAreGeneral": true,
       "color": "#0b3d2e",
@@ -554,9 +568,10 @@
         }
       ],
       "images": [
+        "/img/rooms/resort-aerial.jpg",
+        "/img/rooms/pool.jpg",
         "/img/pond-boat.jpg",
-        "/img/kayaking.jpg",
-        "/img/river-sunset.jpg"
+        "/img/kayaking.jpg"
       ],
       "imagesAreGeneral": true,
       "color": "#3b3320",
@@ -628,6 +643,9 @@
               "guests": 3,
               "price": 9440
             }
+          ],
+          "images": [
+            "/img/rooms/gaia-room.jpg"
           ]
         },
         {
@@ -642,6 +660,9 @@
               "guests": 3,
               "price": 9440
             }
+          ],
+          "images": [
+            "/img/rooms/gaia-balcony.jpg"
           ]
         },
         {
@@ -656,6 +677,9 @@
               "guests": 3,
               "price": 9440
             }
+          ],
+          "images": [
+            "/img/rooms/gaia-room.jpg"
           ]
         },
         {
@@ -670,15 +694,18 @@
               "guests": 3,
               "price": 9440
             }
+          ],
+          "images": [
+            "/img/rooms/gaia-balcony.jpg"
           ]
         }
       ],
       "images": [
-        "/img/cliff-villas.jpg",
-        "/img/river-sunset.jpg",
-        "/img/pond-boat.jpg"
+        "/img/rooms/gaia-room.jpg",
+        "/img/rooms/gaia-balcony.jpg",
+        "/img/rooms/resort-aerial.jpg",
+        "/img/rooms/pool.jpg"
       ],
-      "imagesAreGeneral": true,
       "color": "#2a3d1c",
       "theme": "#c2d1b0",
       "units": [
