@@ -149,6 +149,7 @@ const RoomDetailsModal: React.FC<TourProps> = ({ room, onClose, onBookNow }) => 
   const sheetRef = useRef<HTMLDivElement>(null);
   const images = room.images && room.images.length > 0 ? room.images : ["/img/river-sunset.jpg"];
   const [active, setActive] = useState(0);
+  const touchX = useRef<number | null>(null);
   const units = room.unitList && room.unitList.length ? room.unitList : (room.units || []).map((n: string) => ({ id: n, name: n, rates: room.rates.filter((r: any) => r.option === n) }));
 
   useEffect(() => {
@@ -200,7 +201,16 @@ const RoomDetailsModal: React.FC<TourProps> = ({ room, onClose, onBookNow }) => 
         </button>
 
         {/* Photo slider */}
-        <div className="sheet-gallery">
+        <div
+          className="sheet-gallery"
+          onTouchStart={(e) => (touchX.current = e.touches[0].clientX)}
+          onTouchEnd={(e) => {
+            if (touchX.current === null) return;
+            const dx = e.changedTouches[0].clientX - touchX.current;
+            touchX.current = null;
+            if (Math.abs(dx) > 40) setActive((i) => (i + (dx < 0 ? 1 : -1) + images.length) % images.length);
+          }}
+        >
           {images.map((img: string, i: number) => (
             <img key={img + i} src={img} alt={`${room.name} photo ${i + 1}`} className={`gallery-img ${i === active ? "is-active" : ""}`} />
           ))}
@@ -216,6 +226,19 @@ const RoomDetailsModal: React.FC<TourProps> = ({ room, onClose, onBookNow }) => 
             </p>
           </div>
           {images.length > 1 && (
+            <>
+              <button className="gal-arrow left" aria-label="Previous photo" onClick={() => setActive((i) => (i - 1 + images.length) % images.length)}>
+                ‹
+              </button>
+              <button className="gal-arrow right" aria-label="Next photo" onClick={() => setActive((i) => (i + 1) % images.length)}>
+                ›
+              </button>
+              <span className="gal-count">
+                {active + 1} / {images.length}
+              </span>
+            </>
+          )}
+          {images.length > 1 && images.length <= 6 && (
             <div className="gallery-dots">
               {images.map((_: string, i: number) => (
                 <button key={i} aria-label={`Photo ${i + 1}`} className={i === active ? "on" : ""} onClick={() => setActive(i)} />
@@ -377,6 +400,7 @@ const RoomDetailsModal: React.FC<TourProps> = ({ room, onClose, onBookNow }) => 
           color: rgba(245, 240, 225, 0.85);
         }
         .gallery-title {
+          text-shadow: 0 2px 14px rgba(0, 0, 0, 0.75);
           position: absolute;
           left: 2.2rem;
           right: 2.2rem;
@@ -428,6 +452,46 @@ const RoomDetailsModal: React.FC<TourProps> = ({ room, onClose, onBookNow }) => 
         }
         .sheet-body {
           padding: 2rem 2.2rem 1rem;
+        }
+        .gal-arrow {
+          position: absolute;
+          top: 42%;
+          transform: translateY(-50%);
+          width: 44px;
+          height: 44px;
+          border-radius: 50%;
+          border: 1px solid rgba(245, 240, 225, 0.35);
+          background: rgba(10, 10, 10, 0.45);
+          color: #f5f0e1;
+          font-size: 1.4rem;
+          line-height: 1;
+          cursor: pointer;
+          z-index: 4;
+          backdrop-filter: blur(6px);
+          transition: background 0.2s ease, border-color 0.2s ease;
+        }
+        .gal-arrow:hover {
+          background: rgba(184, 155, 114, 0.85);
+          border-color: #b89b72;
+          color: #111;
+        }
+        .gal-arrow.left {
+          left: 16px;
+        }
+        .gal-arrow.right {
+          right: 16px;
+        }
+        .gal-count {
+          position: absolute;
+          top: 22px;
+          right: 70px;
+          font-size: 0.72rem;
+          letter-spacing: 1px;
+          padding: 0.3rem 0.7rem;
+          border-radius: 50px;
+          background: rgba(10, 10, 10, 0.55);
+          color: #f5f0e1;
+          z-index: 4;
         }
         .sheet-desc {
           margin: 0 0 1.8rem;
@@ -633,10 +697,18 @@ const RoomDetailsModal: React.FC<TourProps> = ({ room, onClose, onBookNow }) => 
             bottom: 1.4rem;
           }
           .gallery-dots {
-            right: 1.2rem;
-            bottom: auto;
-            top: 22px;
-            right: 70px;
+            display: none;
+          }
+          .gal-arrow {
+            width: 38px;
+            height: 38px;
+            top: 38%;
+          }
+          .gal-arrow.left {
+            left: 10px;
+          }
+          .gal-arrow.right {
+            right: 10px;
           }
           .sheet-body {
             padding: 1.4rem 1.1rem 0.5rem;
@@ -711,6 +783,21 @@ export const RoomExplorer = ({ onBookNow }: { onBookNow?: (roomType: string, uni
 
   const count = roomsList.length;
   const go = (d: number) => setFocus((f) => (f + d + count) % count);
+  const [paused, setPaused] = useState(false);
+  const resumeTimer = useRef<any>(null);
+  const pauseFor = (ms = 8000) => {
+    setPaused(true);
+    clearTimeout(resumeTimer.current);
+    resumeTimer.current = setTimeout(() => setPaused(false), ms);
+  };
+
+  // Cards turn by themselves every few seconds (phone and desktop); any touch, click or hover pauses it.
+  useEffect(() => {
+    if (paused || activeRoom || count < 2) return;
+    if (typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const id = setInterval(() => setFocus((f) => (f + 1) % count), 4200);
+    return () => clearInterval(id);
+  }, [paused, activeRoom, count]);
 
   return (
     <div style={{ position: "relative", width: "100%", display: "flex", flexDirection: "column", gap: "3rem" }}>
@@ -728,7 +815,12 @@ export const RoomExplorer = ({ onBookNow }: { onBookNow?: (roomType: string, uni
           if (e.key === "ArrowLeft") go(-1);
           if (e.key === "Enter") setActiveRoom(roomsList[focus]);
         }}
-        onPointerDown={(e) => (dragX.current = e.clientX)}
+        onMouseEnter={() => setPaused(true)}
+        onMouseLeave={() => setPaused(false)}
+        onPointerDown={(e) => {
+          dragX.current = e.clientX;
+          pauseFor();
+        }}
         onPointerUp={(e) => {
           if (dragX.current === null) return;
           const dx = e.clientX - dragX.current;
@@ -752,7 +844,10 @@ export const RoomExplorer = ({ onBookNow }: { onBookNow?: (roomType: string, uni
         {[-1, 1].map((d) => (
           <button
             key={d}
-            onClick={() => go(d)}
+            onClick={() => {
+              pauseFor();
+              go(d);
+            }}
             aria-label={d < 0 ? "Previous room" : "Next room"}
             className="explorer-arrow"
             style={{
@@ -781,7 +876,7 @@ export const RoomExplorer = ({ onBookNow }: { onBookNow?: (roomType: string, uni
         {roomsList.map((r, i) => (
           <button
             key={r.id || r.name}
-            onClick={() => setFocus(i)}
+            onClick={() => { pauseFor(); setFocus(i); }}
             style={{
               borderRadius: 50,
               padding: "0.5rem 1rem",

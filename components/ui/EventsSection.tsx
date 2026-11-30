@@ -2,19 +2,29 @@ import { useState, useEffect, useRef, FormEvent } from "react";
 import gsap from "gsap";
 import { GSAPSection } from "../animations/GSAPSection";
 import { resort, waLink } from "../../lib/resort";
-import { EVENT_VIDEO, EVENT_POSTER, EVENT_TYPES, PARTY_HALL, EVENT_AREAS, PARTY_MENU } from "../../lib/events";
+import { EVENT_VIDEO, EVENT_POSTER, EVENT_SLIDES, EVENT_TYPES, PARTY_HALL, EVENT_AREAS } from "../../lib/events";
+import { PartyMenu } from "./PartyMenu";
 
 type Tab = "hall" | "areas" | "menu" | "enquire";
 
 const TABS: { id: Tab; label: string; hint: string }[] = [
   { id: "hall", label: "Party Hall", hint: "Arowana · 150 seats" },
   { id: "areas", label: "Event Areas", hint: "Lawn · Arowana · Yurt" },
-  { id: "menu", label: "Party Menu", hint: "Packages & food" },
+  { id: "menu", label: "Party Menu", hint: "Veg & non-veg menus" },
   { id: "enquire", label: "Enquire", hint: "Direct on WhatsApp" },
 ];
 
 export const EventsSection = () => {
   const [tab, setTab] = useState<Tab>("hall");
+  const [slide, setSlide] = useState(0);
+  const [hallPhoto, setHallPhoto] = useState(0);
+
+  // Event photo slideshow (used until an event video is added)
+  useEffect(() => {
+    if (EVENT_VIDEO) return;
+    const id = setInterval(() => setSlide((s) => (s + 1) % EVENT_SLIDES.length), 4500);
+    return () => clearInterval(id);
+  }, []);
   const panelRef = useRef<HTMLDivElement>(null);
 
   // Other parts of the page (side tab, buttons) can open a tab: window.dispatchEvent(new CustomEvent("aroohan:events", { detail: "enquire" }))
@@ -67,13 +77,22 @@ export const EventsSection = () => {
           {EVENT_VIDEO ? (
             <video src={EVENT_VIDEO} poster={EVENT_POSTER} autoPlay muted loop playsInline />
           ) : (
-            <img src={EVENT_POSTER} alt="Wedding ceremony on the riverside lawn at Aroohan" className="film-kenburns" />
+            EVENT_SLIDES.map((s, i) => (
+              <img key={s.src} src={s.src} alt={s.caption} className={`film-slide ${i === slide ? "on" : ""}`} loading={i === 0 ? "eager" : "lazy"} />
+            ))
           )}
           <div className="film-shade" />
           <div className="film-caption">
             <span>Events at Aroohan</span>
-            <strong>Your celebration, by the river</strong>
+            <strong>{EVENT_VIDEO ? "Your celebration, by the river" : EVENT_SLIDES[slide].caption}</strong>
           </div>
+          {!EVENT_VIDEO && (
+            <div className="film-dots">
+              {EVENT_SLIDES.map((s, i) => (
+                <button key={s.src} aria-label={s.caption} className={i === slide ? "on" : ""} onClick={() => setSlide(i)} />
+              ))}
+            </div>
+          )}
           <a className="film-cta" href={waLink("Hello Aroohan, I would like to plan an event. Event: , Date: , Guests: ")} target="_blank" rel="noopener">
             Enquire on WhatsApp
           </a>
@@ -103,7 +122,14 @@ export const EventsSection = () => {
             {tab === "hall" && (
               <>
                 <div className="panel-media">
-                  <img src={PARTY_HALL.image} alt={`${PARTY_HALL.name} by the Brahmaputra`} />
+                  <img src={PARTY_HALL.gallery[hallPhoto]} alt={`${PARTY_HALL.name} restaurant`} />
+                  <div className="hall-thumbs">
+                    {PARTY_HALL.gallery.map((g, i) => (
+                      <button key={g} className={i === hallPhoto ? "on" : ""} onClick={() => setHallPhoto(i)} aria-label={`Photo ${i + 1}`}>
+                        <img src={g} alt="" />
+                      </button>
+                    ))}
+                  </div>
                 </div>
                 <h3 className="panel-title">{PARTY_HALL.name} — Party Hall</h3>
                 <p className="panel-text">{PARTY_HALL.summary}</p>
@@ -145,37 +171,12 @@ export const EventsSection = () => {
 
             {tab === "menu" && (
               <>
-                <h3 className="panel-title">Party Menu</h3>
-                {PARTY_MENU.length > 0 ? (
-                  <div className="menu-grid">
-                    {PARTY_MENU.map((m) => (
-                      <div key={m.name} className="menu-card">
-                        <div className="menu-card-head">
-                          <strong>{m.name}</strong>
-                          {m.price && <span>{m.price}</span>}
-                        </div>
-                        <ul>
-                          {m.items.map((i) => (
-                            <li key={i}>{i}</li>
-                          ))}
-                        </ul>
-                        <a href={waLink(`Hello Aroohan, I am interested in the ${m.name} party menu. Date: , Guests: `)} target="_blank" rel="noopener">
-                          Choose this menu
-                        </a>
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <p className="panel-text">
-                    Our party menus are made to order for your guest count and occasion, with Indian and local Assamese dishes from Arowana. Message
-                    us and we will send the current menu and per-plate prices.
-                  </p>
-                )}
-                <div className="panel-actions">
-                  <a className="btn-gold" href={waLink("Hello Aroohan, please send me your party menu and per-plate prices. Date: , Guests: ")} target="_blank" rel="noopener">
-                    Get the party menu on WhatsApp
-                  </a>
-                </div>
+                <h3 className="panel-title">Wedding & Party Menu</h3>
+                <p className="panel-text">
+                  Choose from our Veg & Non-Veg or Pure Veg menus: beverages, starters, Indian, Chinese, continental and Assamese
+                  dishes, live counters, bakery and desserts. Tell us your favourites and guest count for a per-plate price.
+                </p>
+                <PartyMenu />
               </>
             )}
 
@@ -286,6 +287,68 @@ export const EventsSection = () => {
         .events-film img {
           position: absolute;
           inset: 0;
+          width: 100%;
+          height: 100%;
+          object-fit: cover;
+        }
+        .film-slide {
+          opacity: 0;
+          transform: scale(1.08);
+          transition: opacity 1.2s ease, transform 7s ease;
+        }
+        .film-slide.on {
+          opacity: 1;
+          transform: scale(1);
+        }
+        .film-dots {
+          position: absolute;
+          top: 1.4rem;
+          right: 1.6rem;
+          display: flex;
+          gap: 7px;
+        }
+        .film-dots button {
+          width: 8px;
+          height: 8px;
+          padding: 0;
+          border: 0;
+          border-radius: 50%;
+          background: rgba(245, 240, 225, 0.4);
+          cursor: pointer;
+          transition: width 0.3s ease;
+        }
+        .film-dots button.on {
+          width: 24px;
+          border-radius: 5px;
+          background: #b89b72;
+        }
+        .panel-media {
+          position: relative;
+        }
+        .hall-thumbs {
+          position: absolute;
+          left: 12px;
+          bottom: 12px;
+          display: flex;
+          gap: 6px;
+          padding: 5px;
+          border-radius: 10px;
+          background: rgba(10, 10, 10, 0.55);
+        }
+        .hall-thumbs button {
+          width: 52px;
+          height: 40px;
+          padding: 0;
+          border-radius: 6px;
+          overflow: hidden;
+          border: 1px solid rgba(255, 255, 255, 0.3);
+          cursor: pointer;
+          background: none;
+        }
+        .hall-thumbs button.on {
+          border: 2px solid #b89b72;
+        }
+        .hall-thumbs img {
           width: 100%;
           height: 100%;
           object-fit: cover;
@@ -401,7 +464,7 @@ export const EventsSection = () => {
         .panel-media {
           border-radius: 14px;
           overflow: hidden;
-          height: 240px;
+          height: 300px;
           margin-bottom: 1.4rem;
         }
         .panel-media img {

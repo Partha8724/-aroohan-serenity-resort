@@ -518,9 +518,9 @@ export default function Home() {
                   <div style={{ height: "250px", width: "100%", position: "relative", overflow: "hidden" }}>
                     <img
                       className="zoom-in-bg"
-                      src="/img/rooms/resort-aerial.jpg"
-                      alt="Arowana, our restaurant on a reclaimed ship, with the villas by the Brahmaputra"
-                      style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "50% 80%" }}
+                      src="/img/restaurant/arowana-ship.jpg"
+                      alt="Arowana, our restaurant on a reclaimed ship by the Brahmaputra"
+                      style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "50% 60%" }}
                     />
                   </div>
                   <div style={{ padding: "3rem 2.5rem" }}>
@@ -573,6 +573,23 @@ export default function Home() {
                 </div>
               </ParallaxLayer>
             </GSAPSection>
+          </div>
+
+          {/* Arowana photo gallery */}
+          <div className="arowana-gallery">
+            {[
+              { src: "/img/restaurant/arowana-dining-hall.jpg", label: "The dining hall", note: "Bamboo-weave ceilings, wooden arches and river light" },
+              { src: "/img/restaurant/arowana-ship.jpg", label: "On the reclaimed ship", note: "Lawn seating and an upper deck by the river" },
+              { src: "/img/restaurant/arowana-lounge.jpg", label: "The lounge corner", note: "High tables with views over the Brahmaputra" },
+            ].map((p) => (
+              <figure key={p.src} className="arowana-photo apple-card">
+                <img src={p.src} alt={`Arowana restaurant: ${p.label}`} loading="lazy" />
+                <figcaption>
+                  <strong>{p.label}</strong>
+                  <span>{p.note}</span>
+                </figcaption>
+              </figure>
+            ))}
           </div>
         </section>
 
@@ -738,6 +755,21 @@ export default function Home() {
         Events & Party Enquiry
       </button>
 
+      {/* Phone action bar */}
+      <nav className="phone-bar" aria-label="Quick actions">
+        <a href={`tel:${resort.phoneIntl}`}>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>
+          Call
+        </a>
+        <a href={waLink("Hello Aroohan, I would like to know about rooms and prices.")} target="_blank" rel="noopener">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm4.5 12.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.9c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2c0 1.3.9 2.5 1 2.7.1.2 1.8 2.8 4.4 3.9 1.6.7 2.3.8 3.1.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3z"/></svg>
+          WhatsApp
+        </a>
+        <button className="phone-bar-reserve" onClick={triggerReserveModal}>
+          Reserve Now
+        </button>
+      </nav>
+
       {/* Floating WhatsApp button */}
       <a
         href={waLink("Hello Aroohan, I would like to know about rooms and prices.")}
@@ -781,6 +813,65 @@ export default function Home() {
         }
         .rhythm-item {
           transition: transform 0.3s ease, opacity 0.3s ease;
+        }
+        .arowana-gallery {
+          max-width: 1200px;
+          margin: 5rem auto 0;
+          display: grid;
+          grid-template-columns: 1fr 1.25fr 1fr;
+          gap: 1.4rem;
+          align-items: end;
+        }
+        .arowana-photo {
+          position: relative;
+          margin: 0;
+          border-radius: 18px;
+          overflow: hidden;
+          border: 1px solid rgba(184, 155, 114, 0.18);
+          box-shadow: 0 25px 50px rgba(0, 0, 0, 0.4);
+        }
+        .arowana-photo img {
+          width: 100%;
+          height: 380px;
+          object-fit: cover;
+          display: block;
+          transition: transform 1.2s cubic-bezier(0.23, 1, 0.32, 1);
+        }
+        .arowana-photo:nth-child(2) img {
+          height: 440px;
+        }
+        .arowana-photo:hover img {
+          transform: scale(1.06);
+        }
+        .arowana-photo figcaption {
+          position: absolute;
+          left: 0;
+          right: 0;
+          bottom: 0;
+          padding: 2.4rem 1.2rem 1.1rem;
+          background: linear-gradient(to top, rgba(10, 10, 10, 0.88), transparent);
+          display: flex;
+          flex-direction: column;
+          gap: 0.2rem;
+        }
+        .arowana-photo figcaption strong {
+          color: #f5f0e1;
+          font-weight: 400;
+          font-size: 1.05rem;
+        }
+        .arowana-photo figcaption span {
+          color: rgba(245, 240, 225, 0.65);
+          font-size: 0.78rem;
+        }
+        @media (max-width: 860px) {
+          .arowana-gallery {
+            grid-template-columns: 1fr;
+            margin-top: 3rem;
+          }
+          .arowana-photo img,
+          .arowana-photo:nth-child(2) img {
+            height: 300px;
+          }
         }
         .side-tab {
           position: fixed;
@@ -852,6 +943,63 @@ export default function Home() {
           .side-tab {
             padding: 0.9rem 0.45rem;
             font-size: 0.6rem;
+          }
+        }
+        .phone-bar {
+          display: none;
+        }
+        @media (max-width: 860px) {
+          .phone-bar {
+            position: fixed;
+            left: 10px;
+            right: 10px;
+            bottom: calc(10px + env(safe-area-inset-bottom));
+            z-index: 9001;
+            display: grid;
+            grid-template-columns: 1fr 1fr 1.4fr;
+            gap: 6px;
+            padding: 6px;
+            border-radius: 18px;
+            background: rgba(17, 17, 17, 0.88);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid rgba(184, 155, 114, 0.28);
+            box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55);
+          }
+          .phone-bar a,
+          .phone-bar button {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            min-height: 48px;
+            border-radius: 13px;
+            border: 0;
+            font-size: 0.78rem;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+            color: #f5f0e1;
+            background: rgba(255, 255, 255, 0.05);
+            text-decoration: none;
+            -webkit-tap-highlight-color: transparent;
+          }
+          .phone-bar a:active,
+          .phone-bar button:active {
+            transform: scale(0.96);
+          }
+          .phone-bar .phone-bar-reserve {
+            background: linear-gradient(135deg, #c9ab7e, #a3865d);
+            color: #111;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            font-size: 0.72rem;
+          }
+          .wa-float,
+          .side-tab {
+            display: none !important;
+          }
+          footer {
+            padding-bottom: 7rem !important;
           }
         }
         .wa-float {
