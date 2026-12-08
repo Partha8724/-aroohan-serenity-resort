@@ -198,7 +198,10 @@
             }
           ],
           "images": [
-            "/img/rooms/hornbill-room-2.jpg"
+            "/img/rooms/hornbill/hornbill-1-bedroom.jpg",
+            "/img/rooms/hornbill/hornbill-1-lounge.jpg",
+            "/img/rooms/hornbill/hornbill-1-balcony.jpg",
+            "/img/rooms/hornbill/hornbill-1-bathroom.jpg"
           ]
         },
         {
@@ -216,7 +219,10 @@
             }
           ],
           "images": [
-            "/img/rooms/hornbill-room-1.jpg"
+            "/img/rooms/hornbill/hornbill-2-bedroom.jpg",
+            "/img/rooms/hornbill/hornbill-2-lounge.jpg",
+            "/img/rooms/hornbill/hornbill-2-balcony.jpg",
+            "/img/rooms/hornbill/hornbill-2-bathroom.jpg"
           ]
         },
         {
@@ -234,7 +240,11 @@
             }
           ],
           "images": [
-            "/img/rooms/hornbill-room-1.jpg"
+            "/img/rooms/hornbill/hornbill-3-room.jpg",
+            "/img/rooms/hornbill/hornbill-3-bedroom.jpg",
+            "/img/rooms/hornbill/hornbill-3-balcony-door.jpg",
+            "/img/rooms/hornbill/hornbill-3-balcony.jpg",
+            "/img/rooms/hornbill/hornbill-3-bathroom.jpg"
           ]
         },
         {
@@ -252,13 +262,18 @@
             }
           ],
           "images": [
-            "/img/rooms/hornbill-room-2.jpg"
+            "/img/rooms/hornbill/hornbill-4-bedroom.jpg",
+            "/img/rooms/hornbill/hornbill-4-lounge.jpg",
+            "/img/rooms/hornbill/hornbill-4-balcony.jpg",
+            "/img/rooms/hornbill/hornbill-4-bathroom.jpg"
           ]
         }
       ],
       "images": [
+        "/img/rooms/hornbill/hornbill-1-bedroom.jpg",
         "/img/rooms/hornbill-room-1.jpg",
         "/img/rooms/hornbill-room-2.jpg",
+        "/img/rooms/hornbill/hornbill-1-balcony.jpg",
         "/img/rooms/resort-aerial.jpg",
         "/img/rooms/pool.jpg"
       ],
@@ -657,7 +672,15 @@
             }
           ],
           "images": [
-            "/img/rooms/gaia-room.jpg"
+            "/img/rooms/gaia/gaia-1-bedroom.jpg",
+            "/img/rooms/gaia/gaia-1-bedroom-river-view.jpg",
+            "/img/rooms/gaia/gaia-1-bedroom-tv.jpg",
+            "/img/rooms/gaia/gaia-1-room-to-balcony.jpg",
+            "/img/rooms/gaia/gaia-1-balcony-river.jpg",
+            "/img/rooms/gaia/gaia-1-balcony.jpg",
+            "/img/rooms/gaia/gaia-1-wardrobe.jpg",
+            "/img/rooms/gaia/gaia-1-bathroom.jpg",
+            "/img/rooms/gaia/gaia-1-bathroom-entry.jpg"
           ]
         },
         {
@@ -674,7 +697,14 @@
             }
           ],
           "images": [
-            "/img/rooms/gaia-balcony.jpg"
+            "/img/rooms/gaia/gaia-2-bedroom.jpg",
+            "/img/rooms/gaia/gaia-2-bedroom-sofa.jpg",
+            "/img/rooms/gaia/gaia-2-river-view-window.jpg",
+            "/img/rooms/gaia/gaia-2-balcony-door.jpg",
+            "/img/rooms/gaia/gaia-2-balcony.jpg",
+            "/img/rooms/gaia/gaia-2-wardrobe.jpg",
+            "/img/rooms/gaia/gaia-2-bathroom.jpg",
+            "/img/rooms/gaia/gaia-2-bathroom-entry.jpg"
           ]
         },
         {
@@ -691,7 +721,13 @@
             }
           ],
           "images": [
-            "/img/rooms/gaia-room.jpg"
+            "/img/rooms/gaia/gaia-3-room.jpg",
+            "/img/rooms/gaia/gaia-3-bedroom-tv.jpg",
+            "/img/rooms/gaia/gaia-3-bedroom.jpg",
+            "/img/rooms/gaia/gaia-3-river-view-window.jpg",
+            "/img/rooms/gaia/gaia-3-balcony-river.jpg",
+            "/img/rooms/gaia/gaia-3-balcony.jpg",
+            "/img/rooms/gaia/gaia-3-bathroom.jpg"
           ]
         },
         {
@@ -708,11 +744,19 @@
             }
           ],
           "images": [
-            "/img/rooms/gaia-balcony.jpg"
+            "/img/rooms/gaia/gaia-4-room.jpg",
+            "/img/rooms/gaia/gaia-4-bedroom-tv.jpg",
+            "/img/rooms/gaia/gaia-4-bedroom.jpg",
+            "/img/rooms/gaia/gaia-4-river-view-window.jpg",
+            "/img/rooms/gaia/gaia-4-balcony-river.jpg",
+            "/img/rooms/gaia/gaia-4-balcony.jpg",
+            "/img/rooms/gaia/gaia-4-bathroom.jpg"
           ]
         }
       ],
       "images": [
+        "/img/rooms/gaia/gaia-1-bedroom.jpg",
+        "/img/rooms/gaia/gaia-1-balcony-river.jpg",
         "/img/rooms/gaia-room.jpg",
         "/img/rooms/gaia-balcony.jpg",
         "/img/rooms/resort-aerial.jpg",
