@@ -24,7 +24,7 @@ interface CardProps {
   total: number;
   spacing: number;
   radius: number;
-  scroll: React.MutableRefObject<{ swing: number }>;
+  scroll: React.MutableRefObject<{ swing: number; progress: number; desktop: boolean }>;
   onClick: () => void;
 }
 
@@ -40,21 +40,43 @@ const RoomCard: React.FC<CardProps> = ({ room, index, focus, total, spacing, rad
   const swing = useRef(0);
   const angle = useRef(offset * (spacing / radius));
 
+  // Smoothed, per-card copy of the scroll position in the section (desktop cascade)
+  const prog = useRef(0);
+
   useFrame((state) => {
     const g = groupRef.current;
     if (!g) return;
     const t = state.clock.getElapsedTime();
-    const follow = 0.11 / (1 + Math.abs(offset) * 0.7);
-    swing.current = THREE.MathUtils.lerp(swing.current, scroll.current.swing, follow);
+    const sc = scroll.current;
+    const order = Math.abs(offset);
+    const follow = 0.11 / (1 + order * 0.7);
+    swing.current = THREE.MathUtils.lerp(swing.current, sc.swing, follow);
     angle.current = THREE.MathUtils.lerp(angle.current, offset * (spacing / radius), 0.08);
-    const a = angle.current + swing.current;
+
+    // Desktop: scroll-linked cascade. Cards fall in one after another from the top,
+    // drift downward at different depths while you scroll, and tip away as the section leaves.
+    let dropY = 0, tiltX = 0, turn = 0, grow = 1;
+    if (sc.desktop) {
+      prog.current = THREE.MathUtils.lerp(prog.current, sc.progress, 0.09 / (1 + order * 0.45));
+      const p = prog.current;
+      const start = 0.06 + order * 0.07;
+      const enter = THREE.MathUtils.smootherstep(p, start, start + 0.24);
+      const leave = THREE.MathUtils.smootherstep(p, 0.8, 1);
+      dropY = (1 - enter) * 2.4 + (0.5 - p) * 0.9 * (1 + order * 0.35) - leave * 1.6 * (1 + order * 0.3);
+      tiltX = -(1 - enter) * 0.85 + leave * 0.45;
+      turn = (p - 0.5) * 0.55;
+      grow = 0.82 + 0.18 * enter;
+    }
+
+    const a = angle.current + swing.current + turn;
     g.position.x = radius * Math.sin(a);
     g.position.z = radius * Math.cos(a) - radius;
     // gentle float, plus a ripple that runs down the chain while scrolling
-    g.position.y = Math.sin(t * 1.4 + index) * 0.12 - swing.current * 0.5 * (1 + Math.abs(offset) * 0.4);
+    g.position.y = Math.sin(t * 1.4 + index) * 0.12 - swing.current * 0.5 * (1 + order * 0.4) + dropY;
+    g.rotation.x = tiltX;
     g.rotation.y = a * 0.9 + (hovered && isFocused ? 0.12 : 0);
     g.rotation.z = -swing.current * 0.25;
-    const s = hovered ? 1.05 : 1;
+    const s = (hovered ? 1.05 : 1) * grow;
     g.scale.lerp(new THREE.Vector3(s, s, s), 0.1);
   });
 
@@ -111,7 +133,7 @@ const RoomCard: React.FC<CardProps> = ({ room, index, focus, total, spacing, rad
 };
 
 const Carousel = ({ rooms, focus, setFocus, onOpen }) => {
-  const { viewport, camera, size } = useThree();
+  const { viewport, camera, size, gl } = useThree();
   const phone = size.width < 720;
   // On phones the camera comes closer, so the front card fills most of the screen and its text is readable
   useEffect(() => {
@@ -122,14 +144,25 @@ const Carousel = ({ rooms, focus, setFocus, onOpen }) => {
   const radius = phone ? 3.4 : 4.6;
 
   // Page scroll swings the ring round; it springs back to the front card when scrolling stops
-  const scroll = useRef({ swing: 0, last: 0, ready: false });
+  const scroll = useRef({ swing: 0, last: 0, ready: false, progress: 0, desktop: !phone });
+  scroll.current.desktop = !phone;
   const reduced = useRef(false);
   useEffect(() => {
     reduced.current = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   }, []);
-  useFrame(() => {
+  useFrame((state) => {
     const sc = scroll.current;
     const y = window.scrollY;
+    // Where the card area sits on screen: 0 = just below the screen, 0.5 = centred, 1 = just above
+    const rect = gl.domElement.getBoundingClientRect();
+    const vh = window.innerHeight;
+    sc.progress = reduced.current ? 0.5 : THREE.MathUtils.clamp((vh - rect.top) / (vh + rect.height), 0, 1);
+    if (!phone && !reduced.current) {
+      // Desktop: the view leans gently toward the mouse and follows the scroll
+      camera.position.x = THREE.MathUtils.lerp(camera.position.x, state.pointer.x * 0.45, 0.04);
+      camera.position.y = THREE.MathUtils.lerp(camera.position.y, state.pointer.y * 0.25 + (0.5 - sc.progress) * 0.5, 0.04);
+      camera.lookAt(0, 0, -1.2);
+    }
     if (!sc.ready) {
       sc.last = y;
       sc.ready = true;
