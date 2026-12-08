@@ -13,6 +13,7 @@ import { FeedbackModal } from "../components/ui/FeedbackModal";
 import { BookingWizard } from "../components/ui/BookingWizard";
 import { EventsSection } from "../components/ui/EventsSection";
 import { AppleScroll } from "../components/animations/AppleScroll";
+import { GuestReviews } from "../components/ui/GuestReviews";
 import { resort, waLink } from "../lib/resort";
 import { ROOM_CATALOG, inr } from "../lib/roomCatalog";
 
@@ -58,13 +59,9 @@ export default function Home() {
         <link rel="icon" href="/img/logo-gold.png" />
         <meta property="og:title" content="Aroohan Serenity Resort, Guwahati" />
         <meta property="og:image" content="/img/river-sunset.jpg" />
-        {/* Google Fonts */}
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link
-          href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap"
-          rel="stylesheet"
-        />
+        {/* Fonts are served from this site: see the @font-face rules in styles/globals.css */}
+        <link rel="preload" href="/fonts/cormorant-garamond-latin-400-normal.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
+        <link rel="preload" href="/fonts/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
       </Head>
 
       {/* Premium UI overlays */}
@@ -73,7 +70,7 @@ export default function Home() {
       <CustomCursor />
       <Navbar onReserveClick={triggerReserveModal} />
 
-      <main style={{ minHeight: "100vh", position: "relative" }}>
+      <main className="site-main" style={{ minHeight: "100vh", position: "relative" }}>
         <AppleScroll />
         
         {/* HERO SECTION: The Grand Arrival */}
@@ -179,7 +176,7 @@ export default function Home() {
                 margin: "0 0 2rem 0",
               }}
             >
-              Riverside villas at Chandrapur, 20 km from Guwahati, with three farms, two ponds, two hillocks and Arowana, our restaurant on a reclaimed ship. Villas from {inr(lowest)} a night, including GST and breakfast.
+              Rooms and villas among the teak at Chandrapur, 20 km from Guwahati, with three farms, two ponds, two hillocks, and Arowana, our restaurant on a reclaimed ship.
             </p>
 
             {/* Glassmorphic Booking Widget */}
@@ -290,7 +287,7 @@ export default function Home() {
                     <div style={{ height: "300px", width: "100%", position: "relative", overflow: "hidden" }}>
                       <img
                         className="zoom-in-bg"
-                        src="/images/gal-1.jpg"
+                        src="/images/gal-1.jpg" loading="lazy" decoding="async"
                         alt="Kayaking at Aroohan Serenity Resort"
                         style={{ width: "100%", height: "100%", objectFit: "cover" }}
                       />
@@ -340,7 +337,7 @@ export default function Home() {
                     <div style={{ height: "300px", width: "100%", position: "relative", overflow: "hidden" }}>
                       <img
                         className="zoom-in-bg"
-                        src="/images/gal-2.jpg"
+                        src="/images/gal-2.jpg" loading="lazy" decoding="async"
                         alt="Wedding ceremony on the riverside lawn at Aroohan"
                         style={{ width: "100%", height: "100%", objectFit: "cover" }}
                       />
@@ -364,6 +361,28 @@ export default function Home() {
                 </ParallaxLayer>
               </div>
             </GSAPSection>
+
+            {/* Experiences: four editorial tiles */}
+            <div className="exp-head">
+              <span className="exp-kicker">Experiences</span>
+              <p className="exp-intro">Slow days, shaped by the river.</p>
+            </div>
+            <div className="exp-row">
+              {[
+                { src: "/img/kayaking.jpg", pos: "50% 88%", title: "Kayaking", note: "Paddle the pond in the quiet of the morning." },
+                { src: "/img/pond-boat.jpg", pos: "50% 70%", title: "The Ponds", note: "Two ponds under the trees, with fishing for staying guests." },
+                { src: "/img/river-sunset.jpg", pos: "50% 50%", title: "River Sunsets", note: "Evenings end on the banks of the Brahmaputra." },
+                { src: "/img/events/resort-aerial-green.jpg", pos: "50% 50%", title: "Hillocks & Teak", note: "Bird watching, cycling and farm walks across the grounds." },
+              ].map((x) => (
+                <figure key={x.title} className="exp-tile">
+                  <img src={x.src} alt={`${x.title} at Aroohan Serenity Resort`} loading="lazy" style={{ objectPosition: x.pos }} />
+                  <figcaption>
+                    <h3>{x.title}</h3>
+                    <span>{x.note}</span>
+                  </figcaption>
+                </figure>
+              ))}
+            </div>
           </div>
         </section>
 
@@ -420,7 +439,7 @@ export default function Home() {
                   textTransform: "uppercase",
                 }}
               >
-                3D Room Explorer
+                Stay by the River
               </h2>
               <div className="line-reveal" style={{ height: "1px", backgroundColor: "#b89b72", width: "100%", maxWidth: "200px", margin: "1.5rem auto 0 auto", opacity: 0.3 }} />
               <p
@@ -431,7 +450,7 @@ export default function Home() {
                   marginTop: "1rem",
                 }}
               >
-                Swipe or use the arrows to browse. Tap a card for photos, details and every rate, all including GST and breakfast.
+                Eight rooms and six villas among the teak trees on the banks of the Brahmaputra. Breakfast is always included.
               </p>
             </GSAPSection>
 
@@ -518,7 +537,7 @@ export default function Home() {
                   <div style={{ height: "250px", width: "100%", position: "relative", overflow: "hidden" }}>
                     <img
                       className="zoom-in-bg"
-                      src="/img/restaurant/arowana-ship.jpg"
+                      src="/img/restaurant/arowana-ship.jpg" loading="lazy" decoding="async"
                       alt="Arowana, our restaurant on a reclaimed ship by the Brahmaputra"
                       style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "50% 60%" }}
                     />
@@ -595,6 +614,9 @@ export default function Home() {
 
         {/* EVENTS SECTION: Party hall, event areas, party menu, WhatsApp enquiry */}
         <EventsSection />
+
+        {/* GUEST REVIEWS: hidden until real reviews are added in lib/reviews.ts */}
+        <GuestReviews />
 
         {/* FOOTER */}
         <footer
@@ -744,16 +766,6 @@ export default function Home() {
         </footer>
       </main>
 
-      {/* Side corner tab: events & party enquiry */}
-      <button
-        className="side-tab"
-        onClick={() => {
-          document.getElementById("events")?.scrollIntoView({ behavior: "smooth" });
-          window.dispatchEvent(new CustomEvent("aroohan:events", { detail: "enquire" }));
-        }}
-      >
-        Events & Party Enquiry
-      </button>
 
       {/* Phone action bar */}
       <nav className="phone-bar" aria-label="Quick actions">
@@ -1019,6 +1031,105 @@ export default function Home() {
         }
         .wa-float:hover {
           transform: scale(1.08);
+        }
+        .exp-head {
+          margin: 7rem 0 2.2rem;
+          display: flex;
+          align-items: baseline;
+          justify-content: space-between;
+          gap: 1.5rem;
+          flex-wrap: wrap;
+        }
+        .exp-kicker {
+          font-size: 0.75rem;
+          letter-spacing: 4px;
+          color: #b89b72;
+          font-weight: 600;
+          text-transform: uppercase;
+        }
+        .exp-intro {
+          margin: 0;
+          font-family: var(--font-display);
+          font-style: italic;
+          font-size: clamp(1.3rem, 2.4vw, 1.9rem);
+          color: rgba(245, 240, 225, 0.85);
+        }
+        .exp-row {
+          display: grid;
+          grid-template-columns: repeat(4, minmax(0, 1fr));
+          gap: 1.2rem;
+        }
+        .exp-tile {
+          position: relative;
+          margin: 0;
+          height: 440px;
+          border-radius: 14px;
+          overflow: hidden;
+          border: 1px solid rgba(184, 155, 114, 0.14);
+          background: #151515;
+        }
+        .exp-tile img {
+          width: 100%;
+          height: 100%;
+          object-fit: cover;
+          transform: scale(1.02);
+          transition: transform 1.4s cubic-bezier(0.22, 1, 0.36, 1), filter 1.4s ease;
+          filter: saturate(0.92);
+        }
+        .exp-tile:hover img {
+          transform: scale(1.08);
+          filter: saturate(1);
+        }
+        .exp-tile::after {
+          content: "";
+          position: absolute;
+          inset: 0;
+          background: linear-gradient(to top, rgba(8, 8, 8, 0.88) 0%, rgba(8, 8, 8, 0.15) 45%, transparent 70%);
+          pointer-events: none;
+        }
+        .exp-tile figcaption {
+          position: absolute;
+          left: 1.4rem;
+          right: 1.4rem;
+          bottom: 1.3rem;
+          z-index: 1;
+        }
+        .site-main .exp-tile h3 {
+          margin: 0 0 0.35rem;
+          font-size: 1.55rem !important;
+          color: #f5f0e1;
+        }
+        .exp-tile span {
+          font-size: 0.82rem;
+          line-height: 1.55;
+          color: rgba(245, 240, 225, 0.72);
+        }
+        @media (max-width: 960px) {
+          .exp-head {
+            margin-top: 4.5rem;
+          }
+          .exp-row {
+            display: flex !important;
+            overflow-x: auto;
+            scroll-snap-type: x mandatory;
+            gap: 0.9rem;
+            margin: 0 -2rem;
+            padding: 0 2rem 0.5rem;
+            scrollbar-width: none;
+          }
+          .exp-row::-webkit-scrollbar {
+            display: none;
+          }
+          .exp-tile {
+            flex: 0 0 74%;
+            height: 380px;
+            scroll-snap-align: center;
+          }
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .exp-tile img {
+            transition: none;
+          }
         }
         .rhythm-item:hover {
           transform: translateX(6px);

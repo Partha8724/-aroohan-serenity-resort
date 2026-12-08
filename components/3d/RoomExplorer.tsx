@@ -13,6 +13,7 @@ const CREAM = "#f5f0e1";
 // Fonts shipped with the site, so the 3D card text never depends on an outside server
 const FONT = "/fonts/inter-latin-400-normal.woff";
 const FONT_BOLD = "/fonts/inter-latin-600-normal.woff";
+const FONT_DISPLAY = "/fonts/cormorant-garamond-latin-500-normal.woff";
 
 // ---------------------------------------------------------------------------
 // Floating 3D card
@@ -123,14 +124,14 @@ const RoomCard: React.FC<CardProps> = ({ room, index, focus, total, spacing, rad
       )}
 
       <Suspense fallback={null}>
-      <Text font={FONT_BOLD} position={[0, -0.14, 0.06]} fontSize={room.name.length > 18 ? 0.13 : 0.165} color={CREAM} anchorX="center" anchorY="middle" maxWidth={2}>
-        {room.name.toUpperCase()}
+      <Text font={FONT_DISPLAY} position={[0, -0.12, 0.06]} fontSize={room.name.length > 18 ? 0.2 : 0.25} color={CREAM} anchorX="center" anchorY="middle" maxWidth={2.05} letterSpacing={0.03}>
+        {room.name}
       </Text>
-      <Text font={FONT_BOLD} position={[0, -0.5, 0.06]} fontSize={0.14} color={room.theme || GOLD} anchorX="center" anchorY="middle">
-        {`FROM INR ${Number(room.price).toLocaleString("en-IN")} / NIGHT`}
+      <Text font={FONT} position={[0, -0.5, 0.06]} fontSize={0.082} color="#cfc6b0" anchorX="center" anchorY="middle" letterSpacing={0.14}>
+        {`FROM INR ${Number(room.price).toLocaleString("en-IN")} A NIGHT`}
       </Text>
-      <Text font={FONT} position={[0, -0.74, 0.06]} fontSize={0.085} color="#d9d2c0" anchorX="center" anchorY="middle">
-        INCLUDING GST AND BREAKFAST
+      <Text font={FONT} position={[0, -0.68, 0.06]} fontSize={0.068} color="#9f9786" anchorX="center" anchorY="middle" letterSpacing={0.12}>
+        BREAKFAST AND GST INCLUDED
       </Text>
       <Text font={FONT} position={[0, -1.0, 0.06]} fontSize={0.09} color="#d9d2c0" anchorX="center" anchorY="middle" maxWidth={2.1}>
         {guestsLine}
@@ -1107,7 +1108,7 @@ export const RoomExplorer = ({ onBookNow }: { onBookNow?: (roomType: string, uni
               color: i === focus ? GOLD : "rgba(245,240,225,0.7)",
             }}
           >
-            {r.name} · {inr(r.price)}
+            {r.name}
           </button>
         ))}
       </div>
@@ -1115,7 +1116,7 @@ export const RoomExplorer = ({ onBookNow }: { onBookNow?: (roomType: string, uni
       {/* All rooms catalogue */}
       <div style={{ padding: "0 1rem" }}>
         <h3 style={{ fontSize: "1.3rem", fontWeight: 300, color: CREAM, letterSpacing: "2px", textTransform: "uppercase", margin: "1rem 0 0.6rem", textAlign: "center" }}>
-          All Rooms & Rates
+          Rooms &amp; Rates
         </h3>
         <p style={{ textAlign: "center", color: "rgba(245,240,225,0.55)", fontSize: "0.85rem", margin: "0 0 2rem" }}>
           Rates per night include GST and breakfast. Check-in {POLICY.checkIn}, check-out {POLICY.checkOut}.
@@ -1131,14 +1132,14 @@ export const RoomExplorer = ({ onBookNow }: { onBookNow?: (roomType: string, uni
               >
                 <div style={{ height: 220, width: "100%", position: "relative", overflow: "hidden", cursor: "pointer" }} onClick={() => setActiveRoom(room)}>
                   <img className="zoom-in-bg" src={room.images?.[0]} alt={room.name} loading="lazy" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
-                  <div style={{ position: "absolute", top: 16, right: 16, background: "rgba(10,10,10,0.78)", padding: "0.4rem 0.8rem", borderRadius: 50, fontSize: "0.8rem", border: "1px solid rgba(184,155,114,0.3)", color: GOLD, fontWeight: 600 }}>
-                    From {inr(room.price)}/night
-                  </div>
                 </div>
 
                 <div style={{ padding: "1.6rem", display: "flex", flexDirection: "column", gap: "1rem", flex: 1, justifyContent: "space-between" }}>
                   <div>
-                    <h4 style={{ color: CREAM, fontSize: "1.3rem", fontWeight: 400, margin: 0 }}>{room.name}</h4>
+                    <h4 style={{ color: CREAM, fontFamily: "var(--font-display)", fontSize: "1.65rem", fontWeight: 500, letterSpacing: "0.02em", margin: 0 }}>{room.name}</h4>
+                    <span style={{ display: "block", marginTop: "0.25rem", fontSize: "0.7rem", letterSpacing: "2px", textTransform: "uppercase", color: "rgba(245,240,225,0.5)" }}>
+                      From {inr(room.price)} a night
+                    </span>
                     <p style={{ color: "rgba(245, 240, 225, 0.6)", fontSize: "0.85rem", lineHeight: 1.6, margin: "0.6rem 0 1rem" }}>{room.desc}</p>
 
                     <div style={{ display: "flex", flexWrap: "wrap", gap: "0.4rem 1.2rem", fontSize: "0.75rem", color: "rgba(245,240,225,0.7)", marginBottom: "1rem", borderTop: "1px solid rgba(255,255,255,0.06)", borderBottom: "1px solid rgba(255,255,255,0.06)", padding: "0.6rem 0" }}>
