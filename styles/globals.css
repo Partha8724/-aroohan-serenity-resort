@@ -248,7 +248,7 @@ html.lenis {
   
   /* Touch target sizes and room canvas height for mobile comfort */
   .room-explorer-canvas-container {
-    height: 380px !important;
+    height: 500px !important;
   }
   
   button,
