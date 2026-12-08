@@ -240,7 +240,11 @@
             }
           ],
           "images": [
-            "/img/rooms/hornbill-room-1.jpg"
+            "/img/rooms/hornbill/hornbill-3-room.jpg",
+            "/img/rooms/hornbill/hornbill-3-bedroom.jpg",
+            "/img/rooms/hornbill/hornbill-3-balcony-door.jpg",
+            "/img/rooms/hornbill/hornbill-3-balcony.jpg",
+            "/img/rooms/hornbill/hornbill-3-bathroom.jpg"
           ]
         },
         {
