@@ -23,28 +23,37 @@ interface CardProps {
   focus: number;
   total: number;
   spacing: number;
+  radius: number;
+  scroll: React.MutableRefObject<{ swing: number }>;
   onClick: () => void;
 }
 
-const RoomCard: React.FC<CardProps> = ({ room, index, focus, total, spacing, onClick }) => {
+const RoomCard: React.FC<CardProps> = ({ room, index, focus, total, spacing, radius, scroll, onClick }) => {
   const groupRef = useRef<THREE.Group>(null);
   const [hovered, setHovered] = useState(false);
-  // Circular carousel: cards sit on both sides of the focused one
+  // Circular carousel: cards sit round a ring, on both sides of the focused one
   const half = Math.floor(total / 2);
   const offset = ((index - focus + total + half) % total) - half;
   const isFocused = offset === 0;
+  // Each card has its own copy of the scroll swing. Cards further from the
+  // front catch up more slowly, so while you scroll they trail one another like a chain.
+  const swing = useRef(0);
+  const angle = useRef(offset * (spacing / radius));
 
   useFrame((state) => {
     const g = groupRef.current;
     if (!g) return;
     const t = state.clock.getElapsedTime();
-    const targetX = offset * spacing;
-    const targetZ = -Math.abs(offset) * 1.3;
-    const targetRotY = -offset * 0.32 + (hovered && isFocused ? 0.12 : 0);
-    g.position.x = THREE.MathUtils.lerp(g.position.x, targetX, 0.08);
-    g.position.z = THREE.MathUtils.lerp(g.position.z, targetZ, 0.08);
-    g.position.y = Math.sin(t * 1.4 + index) * 0.12; // gentle float
-    g.rotation.y = THREE.MathUtils.lerp(g.rotation.y, targetRotY, 0.08);
+    const follow = 0.11 / (1 + Math.abs(offset) * 0.7);
+    swing.current = THREE.MathUtils.lerp(swing.current, scroll.current.swing, follow);
+    angle.current = THREE.MathUtils.lerp(angle.current, offset * (spacing / radius), 0.08);
+    const a = angle.current + swing.current;
+    g.position.x = radius * Math.sin(a);
+    g.position.z = radius * Math.cos(a) - radius;
+    // gentle float, plus a ripple that runs down the chain while scrolling
+    g.position.y = Math.sin(t * 1.4 + index) * 0.12 - swing.current * 0.5 * (1 + Math.abs(offset) * 0.4);
+    g.rotation.y = a * 0.9 + (hovered && isFocused ? 0.12 : 0);
+    g.rotation.z = -swing.current * 0.25;
     const s = hovered ? 1.05 : 1;
     g.scale.lerp(new THREE.Vector3(s, s, s), 0.1);
   });
@@ -54,7 +63,7 @@ const RoomCard: React.FC<CardProps> = ({ room, index, focus, total, spacing, onC
   return (
     <group
       ref={groupRef}
-      position={[offset * spacing, 0, -Math.abs(offset) * 1.3]}
+      position={[radius * Math.sin(offset * (spacing / radius)), 0, radius * Math.cos(offset * (spacing / radius)) - radius]}
       onPointerOver={(e) => {
         e.stopPropagation();
         setHovered(true);
@@ -87,10 +96,10 @@ const RoomCard: React.FC<CardProps> = ({ room, index, focus, total, spacing, onC
       <Text font={FONT_BOLD} position={[0, -0.5, 0.06]} fontSize={0.14} color={room.theme || GOLD} anchorX="center" anchorY="middle">
         {`FROM INR ${Number(room.price).toLocaleString("en-IN")} / NIGHT`}
       </Text>
-      <Text font={FONT} position={[0, -0.74, 0.06]} fontSize={0.075} color="#d9d2c0" anchorX="center" anchorY="middle">
+      <Text font={FONT} position={[0, -0.74, 0.06]} fontSize={0.085} color="#d9d2c0" anchorX="center" anchorY="middle">
         INCLUDING GST AND BREAKFAST
       </Text>
-      <Text font={FONT} position={[0, -1.0, 0.06]} fontSize={0.08} color="#d9d2c0" anchorX="center" anchorY="middle" maxWidth={2}>
+      <Text font={FONT} position={[0, -1.0, 0.06]} fontSize={0.09} color="#d9d2c0" anchorX="center" anchorY="middle" maxWidth={2.1}>
         {guestsLine}
       </Text>
       <Text font={FONT_BOLD} position={[0, -1.36, 0.06]} fontSize={0.105} color={CREAM} anchorX="center" anchorY="middle" letterSpacing={0.12}>
@@ -102,8 +111,39 @@ const RoomCard: React.FC<CardProps> = ({ room, index, focus, total, spacing, onC
 };
 
 const Carousel = ({ rooms, focus, setFocus, onOpen }) => {
-  const { viewport } = useThree();
-  const spacing = Math.max(1.9, Math.min(2.9, viewport.width / 2.6));
+  const { viewport, camera, size } = useThree();
+  const phone = size.width < 720;
+  // On phones the camera comes closer, so the front card fills most of the screen and its text is readable
+  useEffect(() => {
+    camera.position.z = phone ? 4.3 : 5.6;
+    camera.updateProjectionMatrix();
+  }, [phone, camera]);
+  const spacing = phone ? 2.5 : Math.max(1.9, Math.min(2.9, viewport.width / 2.6));
+  const radius = phone ? 3.4 : 4.6;
+
+  // Page scroll swings the ring round; it springs back to the front card when scrolling stops
+  const scroll = useRef({ swing: 0, last: 0, ready: false });
+  const reduced = useRef(false);
+  useEffect(() => {
+    reduced.current = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  }, []);
+  useFrame(() => {
+    const sc = scroll.current;
+    const y = window.scrollY;
+    if (!sc.ready) {
+      sc.last = y;
+      sc.ready = true;
+    }
+    const v = y - sc.last;
+    sc.last = y;
+    if (reduced.current) {
+      sc.swing = 0;
+      return;
+    }
+    const target = THREE.MathUtils.clamp(v * 0.012, -0.7, 0.7);
+    sc.swing = THREE.MathUtils.lerp(sc.swing, target, 0.12);
+  });
+
   return (
     <>
       {rooms.map((room, idx) => (
@@ -114,6 +154,8 @@ const Carousel = ({ rooms, focus, setFocus, onOpen }) => {
           focus={focus}
           total={rooms.length}
           spacing={spacing}
+          radius={radius}
+          scroll={scroll}
           onClick={() => (idx === focus ? onOpen(room) : setFocus(idx))}
         />
       ))}
