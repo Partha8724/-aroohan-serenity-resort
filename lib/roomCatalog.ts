@@ -109,7 +109,7 @@ export const ROOM_CATALOG = [
       { id: "hornbill-1", name: "Hornbill 1", note: "Corner room", rates: two(6000, 7050), images: ["/img/rooms/hornbill/hornbill-1-bedroom.jpg", "/img/rooms/hornbill/hornbill-1-lounge.jpg", "/img/rooms/hornbill/hornbill-1-balcony.jpg", "/img/rooms/hornbill/hornbill-1-bathroom.jpg"] },
       { id: "hornbill-2", name: "Hornbill 2", note: "Middle room", rates: two(5500, 6550), images: ["/img/rooms/hornbill/hornbill-2-bedroom.jpg", "/img/rooms/hornbill/hornbill-2-lounge.jpg", "/img/rooms/hornbill/hornbill-2-balcony.jpg", "/img/rooms/hornbill/hornbill-2-bathroom.jpg"] },
       { id: "hornbill-3", name: "Hornbill 3", note: "Middle room", rates: two(5500, 6550), images: ["/img/rooms/hornbill/hornbill-3-room.jpg", "/img/rooms/hornbill/hornbill-3-bedroom.jpg", "/img/rooms/hornbill/hornbill-3-balcony-door.jpg", "/img/rooms/hornbill/hornbill-3-balcony.jpg", "/img/rooms/hornbill/hornbill-3-bathroom.jpg"] },
-      { id: "hornbill-4", name: "Hornbill 4", note: "Corner room", rates: two(6000, 7050), images: ["/img/rooms/hornbill-room-2.jpg"] },
+      { id: "hornbill-4", name: "Hornbill 4", note: "Corner room", rates: two(6000, 7050), images: ["/img/rooms/hornbill/hornbill-4-bedroom.jpg", "/img/rooms/hornbill/hornbill-4-lounge.jpg", "/img/rooms/hornbill/hornbill-4-balcony.jpg", "/img/rooms/hornbill/hornbill-4-bathroom.jpg"] },
     ],
     images: ["/img/rooms/hornbill/hornbill-1-bedroom.jpg", "/img/rooms/hornbill-room-1.jpg", "/img/rooms/hornbill-room-2.jpg", "/img/rooms/hornbill/hornbill-1-balcony.jpg", "/img/rooms/resort-aerial.jpg", "/img/rooms/pool.jpg"],
     color: "#3d1f1a",

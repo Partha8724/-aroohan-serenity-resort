@@ -262,7 +262,10 @@
             }
           ],
           "images": [
-            "/img/rooms/hornbill-room-2.jpg"
+            "/img/rooms/hornbill/hornbill-4-bedroom.jpg",
+            "/img/rooms/hornbill/hornbill-4-lounge.jpg",
+            "/img/rooms/hornbill/hornbill-4-balcony.jpg",
+            "/img/rooms/hornbill/hornbill-4-bathroom.jpg"
           ]
         }
       ],
