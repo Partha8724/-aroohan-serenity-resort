@@ -721,7 +721,13 @@
             }
           ],
           "images": [
-            "/img/rooms/gaia-room.jpg"
+            "/img/rooms/gaia/gaia-3-room.jpg",
+            "/img/rooms/gaia/gaia-3-bedroom-tv.jpg",
+            "/img/rooms/gaia/gaia-3-bedroom.jpg",
+            "/img/rooms/gaia/gaia-3-river-view-window.jpg",
+            "/img/rooms/gaia/gaia-3-balcony-river.jpg",
+            "/img/rooms/gaia/gaia-3-balcony.jpg",
+            "/img/rooms/gaia/gaia-3-bathroom.jpg"
           ]
         },
         {
