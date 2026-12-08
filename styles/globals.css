@@ -1,4 +1,13 @@
 /* globals.css */
+/* Fonts are served from this site (no outside font server). Inter for text, Cormorant Garamond for headings. */
+@font-face { font-family: "Inter"; font-style: normal; font-weight: 300; font-display: swap; src: url("/fonts/inter-latin-300-normal.woff2") format("woff2"); }
+@font-face { font-family: "Inter"; font-style: normal; font-weight: 400; font-display: swap; src: url("/fonts/inter-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "Inter"; font-style: normal; font-weight: 500; font-display: swap; src: url("/fonts/inter-latin-500-normal.woff2") format("woff2"); }
+@font-face { font-family: "Inter"; font-style: normal; font-weight: 600 700; font-display: swap; src: url("/fonts/inter-latin-600-normal.woff2") format("woff2"); }
+@font-face { font-family: "Cormorant Garamond"; font-style: normal; font-weight: 300; font-display: swap; src: url("/fonts/cormorant-garamond-latin-300-normal.woff2") format("woff2"); }
+@font-face { font-family: "Cormorant Garamond"; font-style: normal; font-weight: 400; font-display: swap; src: url("/fonts/cormorant-garamond-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "Cormorant Garamond"; font-style: italic; font-weight: 400; font-display: swap; src: url("/fonts/cormorant-garamond-latin-400-italic.woff2") format("woff2"); }
+@font-face { font-family: "Cormorant Garamond"; font-style: normal; font-weight: 500 700; font-display: swap; src: url("/fonts/cormorant-garamond-latin-500-normal.woff2") format("woff2"); }
 :root {
   --color-primary: #0b3d2e; /* deep forest green */
   --color-secondary: #f5f0e1; /* soft cream */
@@ -6,6 +15,7 @@
   --color-bg: #111111; /* dark background */
   --color-surface: rgba(255, 255, 255, 0.08);
   --font-family: 'Inter', sans-serif;
+  --font-display: 'Cormorant Garamond', 'Times New Roman', serif;
 }
 
 html, body {
@@ -15,6 +25,22 @@ html, body {
   background: var(--color-bg);
   color: var(--color-secondary);
   overflow-x: hidden;
+}
+
+/* Headings on the public site use the serif display face. Cormorant is a light, tall face,
+   so it gets a little more weight and size than Inter did. */
+.site-main h1,
+.site-main h2,
+.site-main h3,
+.room-sheet h2,
+.room-sheet h3 {
+  font-family: var(--font-display) !important;
+  font-weight: 500 !important;
+  letter-spacing: 0.04em;
+}
+.site-main h1 {
+  font-weight: 400 !important;
+  letter-spacing: 0.06em !important;
 }
 
 /* Glassmorphism utility */
