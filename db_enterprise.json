@@ -673,10 +673,14 @@
           ],
           "images": [
             "/img/rooms/gaia/gaia-1-bedroom.jpg",
-            "/img/rooms/gaia/gaia-1-living-room.jpg",
+            "/img/rooms/gaia/gaia-1-bedroom-river-view.jpg",
+            "/img/rooms/gaia/gaia-1-bedroom-tv.jpg",
+            "/img/rooms/gaia/gaia-1-room-to-balcony.jpg",
+            "/img/rooms/gaia/gaia-1-balcony-river.jpg",
+            "/img/rooms/gaia/gaia-1-balcony.jpg",
+            "/img/rooms/gaia/gaia-1-wardrobe.jpg",
             "/img/rooms/gaia/gaia-1-bathroom.jpg",
-            "/img/rooms/gaia/gaia-1-bathroom-vanity.jpg",
-            "/img/rooms/gaia/gaia-1-building.jpg"
+            "/img/rooms/gaia/gaia-1-bathroom-entry.jpg"
           ]
         },
         {
@@ -733,10 +737,9 @@
       ],
       "images": [
         "/img/rooms/gaia/gaia-1-bedroom.jpg",
-        "/img/rooms/gaia/gaia-1-living-room.jpg",
+        "/img/rooms/gaia/gaia-1-balcony-river.jpg",
         "/img/rooms/gaia-room.jpg",
         "/img/rooms/gaia-balcony.jpg",
-        "/img/rooms/gaia/gaia-1-building.jpg",
         "/img/rooms/resort-aerial.jpg",
         "/img/rooms/pool.jpg"
       ],
