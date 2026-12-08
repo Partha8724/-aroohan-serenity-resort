@@ -672,7 +672,11 @@
             }
           ],
           "images": [
-            "/img/rooms/gaia-room.jpg"
+            "/img/rooms/gaia/gaia-1-bedroom.jpg",
+            "/img/rooms/gaia/gaia-1-living-room.jpg",
+            "/img/rooms/gaia/gaia-1-bathroom.jpg",
+            "/img/rooms/gaia/gaia-1-bathroom-vanity.jpg",
+            "/img/rooms/gaia/gaia-1-building.jpg"
           ]
         },
         {
@@ -728,8 +732,11 @@
         }
       ],
       "images": [
+        "/img/rooms/gaia/gaia-1-bedroom.jpg",
+        "/img/rooms/gaia/gaia-1-living-room.jpg",
         "/img/rooms/gaia-room.jpg",
         "/img/rooms/gaia-balcony.jpg",
+        "/img/rooms/gaia/gaia-1-building.jpg",
         "/img/rooms/resort-aerial.jpg",
         "/img/rooms/pool.jpg"
       ],
