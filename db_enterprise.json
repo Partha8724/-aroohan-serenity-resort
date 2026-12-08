@@ -198,7 +198,10 @@
             }
           ],
           "images": [
-            "/img/rooms/hornbill-room-2.jpg"
+            "/img/rooms/hornbill/hornbill-1-bedroom.jpg",
+            "/img/rooms/hornbill/hornbill-1-lounge.jpg",
+            "/img/rooms/hornbill/hornbill-1-balcony.jpg",
+            "/img/rooms/hornbill/hornbill-1-bathroom.jpg"
           ]
         },
         {
@@ -257,8 +260,10 @@
         }
       ],
       "images": [
+        "/img/rooms/hornbill/hornbill-1-bedroom.jpg",
         "/img/rooms/hornbill-room-1.jpg",
         "/img/rooms/hornbill-room-2.jpg",
+        "/img/rooms/hornbill/hornbill-1-balcony.jpg",
         "/img/rooms/resort-aerial.jpg",
         "/img/rooms/pool.jpg"
       ],
