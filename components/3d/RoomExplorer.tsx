@@ -3,7 +3,7 @@ import { useState, useRef, useEffect, Suspense } from "react";
 import { createPortal } from "react-dom";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
-import { Text, Image as DreiImage } from "@react-three/drei";
+import { Text, Image as DreiImage, ContactShadows } from "@react-three/drei";
 import gsap from "gsap";
 import { ROOM_CATALOG, POLICY, inr, roomOptions } from "../../lib/roomCatalog";
 import { waLink } from "../../lib/resort";
@@ -13,6 +13,7 @@ const CREAM = "#f5f0e1";
 // Fonts shipped with the site, so the 3D card text never depends on an outside server
 const FONT = "/fonts/inter-latin-400-normal.woff";
 const FONT_BOLD = "/fonts/inter-latin-600-normal.woff";
+const FONT_DISPLAY = "/fonts/cormorant-garamond-latin-500-normal.woff";
 
 // ---------------------------------------------------------------------------
 // Floating 3D card
@@ -39,9 +40,36 @@ const RoomCard: React.FC<CardProps> = ({ room, index, focus, total, spacing, rad
   // front catch up more slowly, so while you scroll they trail one another like a chain.
   const swing = useRef(0);
   const angle = useRef(offset * (spacing / radius));
+  // When a card moves from one end of the ring to the other, it jumps round the back
+  // and fades in, instead of sweeping across the front of the others
+  const prevOffset = useRef(offset);
+  const wrapFade = useRef(1);
 
-  // Smoothed, per-card copy of the scroll position in the section (desktop cascade)
+  // Smoothed, per-card copy of the scroll position in the section
   const prog = useRef(0);
+  // Every material on the card (frame, photo, text) fades together. The photo and text load
+  // a moment after the card, so the list is rebuilt whenever the number of parts changes.
+  const lastOpacity = useRef(-1);
+  const lastCount = useRef(-1);
+  const setOpacity = (g: THREE.Group, o: number) => {
+    const parts: any[] = [];
+    g.traverse((obj: any) => {
+      if (obj !== g && (typeof obj.fillOpacity === "number" || obj.material)) parts.push(obj);
+    });
+    if (parts.length === lastCount.current && Math.abs(o - lastOpacity.current) < 0.004) return;
+    lastCount.current = parts.length;
+    lastOpacity.current = o;
+    parts.forEach((obj) => {
+      if (typeof obj.fillOpacity === "number") {
+        obj.fillOpacity = o;
+        return;
+      }
+      const m = obj.material;
+      m.transparent = o < 0.999;
+      m.opacity = o;
+      if (m.uniforms && m.uniforms.opacity) m.uniforms.opacity.value = o;
+    });
+  };
 
   useFrame((state) => {
     const g = groupRef.current;
@@ -51,44 +79,61 @@ const RoomCard: React.FC<CardProps> = ({ room, index, focus, total, spacing, rad
     const order = Math.abs(offset);
     const follow = 0.11 / (1 + order * 0.7);
     swing.current = THREE.MathUtils.lerp(swing.current, sc.swing, follow);
+    if (Math.abs(offset - prevOffset.current) > 1) {
+      angle.current = offset * (spacing / radius) + Math.sign(offset - prevOffset.current) * 0.35;
+      wrapFade.current = 0;
+    }
+    prevOffset.current = offset;
+    wrapFade.current = Math.min(1, wrapFade.current + 0.025);
     angle.current = THREE.MathUtils.lerp(angle.current, offset * (spacing / radius), 0.08);
 
     // One-by-one reveal: the front card arrives first, then right, left, right, left...
     // Each card gets its own slot in the sequence, so no two arrive together.
     const rank = offset === 0 ? 0 : total % 2 === 0 && offset === -half ? total - 1 : offset > 0 ? offset * 2 - 1 : -offset * 2;
-    let dropY = 0, tiltX = 0, turn = 0, grow = 1;
+    const side = offset === 0 ? (index % 2 ? 1 : -1) : Math.sign(offset);
+    let liftY = 0, depthZ = 0, tiltX = 0, swingY = 0, turn = 0, grow = 1, opacity = 1;
     if (sc.reduced) {
       sc.enter[rank] = 1; // reduced motion: cards are simply in place
     } else {
-      prog.current = THREE.MathUtils.lerp(prog.current, sc.progress, 0.09 / (1 + order * 0.45));
+      prog.current = THREE.MathUtils.lerp(prog.current, sc.progress, 0.075 / (1 + order * 0.35));
       const p = prog.current;
-      const start = 0.05 + rank * 0.055;
-      const enter = THREE.MathUtils.smootherstep(p, start, start + 0.2);
+      // Each card glides up out of the dark, from deep behind, and settles slowly (ease-out quart)
+      // Spread the arrivals so the last card has settled by the time the section is centred
+      const step = Math.min(0.06, 0.2 / Math.max(1, total - 1));
+      const start = 0.05 + rank * step;
+      const x = THREE.MathUtils.clamp((p - start) / 0.2, 0, 1);
+      const enter = 1 - Math.pow(1 - x, 4);
       sc.enter[rank] = enter;
-      // Cards fall in from above, tilted, and settle forward into place
-      dropY = (1 - enter) * 2.4;
-      tiltX = -(1 - enter) * 0.85;
-      grow = 0.82 + 0.18 * enter;
+      const rest = 1 - enter;
+      liftY = -rest * 1.7;
+      depthZ = -rest * 4.5;
+      tiltX = rest * 0.42; // leans back, then stands upright
+      swingY = rest * 0.55 * side; // turns in from its own side
+      grow = 0.88 + 0.12 * enter;
+      opacity = Math.pow(enter, 1.6);
       if (sc.desktop) {
-        // Desktop: while scrolling through, cards drift downward at different depths,
-        // the ring turns slowly, and they tip away as the section leaves the screen
-        const leave = THREE.MathUtils.smootherstep(p, 0.8, 1);
-        dropY += (0.5 - p) * 0.9 * (1 + order * 0.35) - leave * 1.6 * (1 + order * 0.3);
-        tiltX += leave * 0.45;
-        turn = (p - 0.5) * 0.55;
+        // Desktop: while scrolling through, a gentle drift at different depths and a slow ring turn;
+        // as the section leaves, the cards sink back into the dark and fade
+        const leave = THREE.MathUtils.smootherstep(p, 0.82, 1);
+        liftY += (0.5 - p) * 0.6 * (1 + order * 0.3) + leave * 0.6;
+        depthZ -= leave * 3.2 * (1 + order * 0.25);
+        tiltX -= leave * 0.18;
+        turn = (p - 0.5) * 0.4;
+        opacity *= 1 - leave * 0.85;
       }
     }
 
     const a = angle.current + swing.current + turn;
     g.position.x = radius * Math.sin(a);
-    g.position.z = radius * Math.cos(a) - radius;
+    g.position.z = radius * Math.cos(a) - radius + depthZ + (isFocused && hovered ? 0.25 : 0);
     // gentle float, plus a ripple that runs down the chain while scrolling
-    g.position.y = Math.sin(t * 1.4 + index) * 0.12 - swing.current * 0.5 * (1 + order * 0.4) + dropY;
-    g.rotation.x = tiltX;
-    g.rotation.y = a * 0.9 + (hovered && isFocused ? 0.12 : 0);
+    g.position.y = Math.sin(t * 1.1 + index) * 0.09 - swing.current * 0.5 * (1 + order * 0.4) + liftY;
+    g.rotation.x = tiltX + Math.sin(t * 0.8 + index) * 0.015;
+    g.rotation.y = a * 0.9 + swingY + (hovered && isFocused ? 0.1 : 0);
     g.rotation.z = -swing.current * 0.25;
-    const s = (hovered ? 1.05 : 1) * grow;
-    g.scale.lerp(new THREE.Vector3(s, s, s), 0.1);
+    const s = (hovered ? 1.04 : 1) * grow;
+    g.scale.lerp(new THREE.Vector3(s, s, s), 0.08);
+    setOpacity(g, opacity * (sc.reduced ? 1 : wrapFade.current * wrapFade.current));
   });
 
   const guestsLine = `UP TO ${room.maxGuests} GUESTS  ·  ${(room.units || []).length || room.availableCount} UNITS`;
@@ -111,6 +156,11 @@ const RoomCard: React.FC<CardProps> = ({ room, index, focus, total, spacing, rad
         onClick();
       }}
     >
+      {/* thin gold frame: a slightly larger gold panel just behind the card */}
+      <mesh position={[0, 0, -0.012]}>
+        <boxGeometry args={[2.37, 3.37, 0.06]} />
+        <meshStandardMaterial color={GOLD} roughness={0.28} metalness={0.95} />
+      </mesh>
       <mesh>
         <boxGeometry args={[2.3, 3.3, 0.08]} />
         <meshStandardMaterial color={room.color || "#0b3d2e"} roughness={0.25} metalness={0.65} />
@@ -123,14 +173,14 @@ const RoomCard: React.FC<CardProps> = ({ room, index, focus, total, spacing, rad
       )}
 
       <Suspense fallback={null}>
-      <Text font={FONT_BOLD} position={[0, -0.14, 0.06]} fontSize={room.name.length > 18 ? 0.13 : 0.165} color={CREAM} anchorX="center" anchorY="middle" maxWidth={2}>
-        {room.name.toUpperCase()}
+      <Text font={FONT_DISPLAY} position={[0, -0.12, 0.06]} fontSize={room.name.length > 18 ? 0.2 : 0.25} color={CREAM} anchorX="center" anchorY="middle" maxWidth={2.05} letterSpacing={0.03}>
+        {room.name}
       </Text>
-      <Text font={FONT_BOLD} position={[0, -0.5, 0.06]} fontSize={0.14} color={room.theme || GOLD} anchorX="center" anchorY="middle">
-        {`FROM INR ${Number(room.price).toLocaleString("en-IN")} / NIGHT`}
+      <Text font={FONT} position={[0, -0.5, 0.06]} fontSize={0.082} color="#cfc6b0" anchorX="center" anchorY="middle" letterSpacing={0.14}>
+        {`FROM INR ${Number(room.price).toLocaleString("en-IN")} A NIGHT`}
       </Text>
-      <Text font={FONT} position={[0, -0.74, 0.06]} fontSize={0.085} color="#d9d2c0" anchorX="center" anchorY="middle">
-        INCLUDING GST AND BREAKFAST
+      <Text font={FONT} position={[0, -0.68, 0.06]} fontSize={0.068} color="#9f9786" anchorX="center" anchorY="middle" letterSpacing={0.12}>
+        BREAKFAST AND GST INCLUDED
       </Text>
       <Text font={FONT} position={[0, -1.0, 0.06]} fontSize={0.09} color="#d9d2c0" anchorX="center" anchorY="middle" maxWidth={2.1}>
         {guestsLine}
@@ -213,8 +263,22 @@ const Carousel = ({ rooms, focus, setFocus, onOpen, indicatorRef }) => {
     sc.swing = THREE.MathUtils.lerp(sc.swing, target, 0.12);
   });
 
+  // A warm light glides across the cards as you scroll, catching the gold frames
+  const sweep = useRef<THREE.PointLight>(null);
+  useFrame((state) => {
+    const l = sweep.current;
+    if (!l) return;
+    const p = scroll.current.progress;
+    const tx = reduced.current ? 1.5 : (p - 0.5) * 9 + Math.sin(state.clock.getElapsedTime() * 0.3) * 0.6;
+    l.position.x = THREE.MathUtils.lerp(l.position.x, tx, 0.05);
+  });
+
   return (
     <>
+      <pointLight ref={sweep} position={[0, 1.6, 2.6]} intensity={1.6} distance={9} decay={1.6} color="#ffd9a3" />
+      {!phone && (
+        <ContactShadows position={[0, -2.15, -0.6]} scale={12} opacity={0.42} blur={2.8} far={4} resolution={256} color="#000000" />
+      )}
       {rooms.map((room, idx) => (
         <RoomCard
           key={room.id || room.name}
@@ -1107,7 +1171,7 @@ export const RoomExplorer = ({ onBookNow }: { onBookNow?: (roomType: string, uni
               color: i === focus ? GOLD : "rgba(245,240,225,0.7)",
             }}
           >
-            {r.name} · {inr(r.price)}
+            {r.name}
           </button>
         ))}
       </div>
@@ -1115,7 +1179,7 @@ export const RoomExplorer = ({ onBookNow }: { onBookNow?: (roomType: string, uni
       {/* All rooms catalogue */}
       <div style={{ padding: "0 1rem" }}>
         <h3 style={{ fontSize: "1.3rem", fontWeight: 300, color: CREAM, letterSpacing: "2px", textTransform: "uppercase", margin: "1rem 0 0.6rem", textAlign: "center" }}>
-          All Rooms & Rates
+          Rooms &amp; Rates
         </h3>
         <p style={{ textAlign: "center", color: "rgba(245,240,225,0.55)", fontSize: "0.85rem", margin: "0 0 2rem" }}>
           Rates per night include GST and breakfast. Check-in {POLICY.checkIn}, check-out {POLICY.checkOut}.
@@ -1131,14 +1195,14 @@ export const RoomExplorer = ({ onBookNow }: { onBookNow?: (roomType: string, uni
               >
                 <div style={{ height: 220, width: "100%", position: "relative", overflow: "hidden", cursor: "pointer" }} onClick={() => setActiveRoom(room)}>
                   <img className="zoom-in-bg" src={room.images?.[0]} alt={room.name} loading="lazy" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
-                  <div style={{ position: "absolute", top: 16, right: 16, background: "rgba(10,10,10,0.78)", padding: "0.4rem 0.8rem", borderRadius: 50, fontSize: "0.8rem", border: "1px solid rgba(184,155,114,0.3)", color: GOLD, fontWeight: 600 }}>
-                    From {inr(room.price)}/night
-                  </div>
                 </div>
 
                 <div style={{ padding: "1.6rem", display: "flex", flexDirection: "column", gap: "1rem", flex: 1, justifyContent: "space-between" }}>
                   <div>
-                    <h4 style={{ color: CREAM, fontSize: "1.3rem", fontWeight: 400, margin: 0 }}>{room.name}</h4>
+                    <h4 style={{ color: CREAM, fontFamily: "var(--font-display)", fontSize: "1.65rem", fontWeight: 500, letterSpacing: "0.02em", margin: 0 }}>{room.name}</h4>
+                    <span style={{ display: "block", marginTop: "0.25rem", fontSize: "0.7rem", letterSpacing: "2px", textTransform: "uppercase", color: "rgba(245,240,225,0.5)" }}>
+                      From {inr(room.price)} a night
+                    </span>
                     <p style={{ color: "rgba(245, 240, 225, 0.6)", fontSize: "0.85rem", lineHeight: 1.6, margin: "0.6rem 0 1rem" }}>{room.desc}</p>
 
                     <div style={{ display: "flex", flexWrap: "wrap", gap: "0.4rem 1.2rem", fontSize: "0.75rem", color: "rgba(245,240,225,0.7)", marginBottom: "1rem", borderTop: "1px solid rgba(255,255,255,0.06)", borderBottom: "1px solid rgba(255,255,255,0.06)", padding: "0.6rem 0" }}>
