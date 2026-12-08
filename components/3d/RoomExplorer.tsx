@@ -24,7 +24,7 @@ interface CardProps {
   total: number;
   spacing: number;
   radius: number;
-  scroll: React.MutableRefObject<{ swing: number; progress: number; desktop: boolean }>;
+  scroll: React.MutableRefObject<{ swing: number; progress: number; desktop: boolean; reduced: boolean; enter: number[] }>;
   onClick: () => void;
 }
 
@@ -53,19 +53,30 @@ const RoomCard: React.FC<CardProps> = ({ room, index, focus, total, spacing, rad
     swing.current = THREE.MathUtils.lerp(swing.current, sc.swing, follow);
     angle.current = THREE.MathUtils.lerp(angle.current, offset * (spacing / radius), 0.08);
 
-    // Desktop: scroll-linked cascade. Cards fall in one after another from the top,
-    // drift downward at different depths while you scroll, and tip away as the section leaves.
+    // One-by-one reveal: the front card arrives first, then right, left, right, left...
+    // Each card gets its own slot in the sequence, so no two arrive together.
+    const rank = offset === 0 ? 0 : total % 2 === 0 && offset === -half ? total - 1 : offset > 0 ? offset * 2 - 1 : -offset * 2;
     let dropY = 0, tiltX = 0, turn = 0, grow = 1;
-    if (sc.desktop) {
+    if (sc.reduced) {
+      sc.enter[rank] = 1; // reduced motion: cards are simply in place
+    } else {
       prog.current = THREE.MathUtils.lerp(prog.current, sc.progress, 0.09 / (1 + order * 0.45));
       const p = prog.current;
-      const start = 0.06 + order * 0.07;
-      const enter = THREE.MathUtils.smootherstep(p, start, start + 0.24);
-      const leave = THREE.MathUtils.smootherstep(p, 0.8, 1);
-      dropY = (1 - enter) * 2.4 + (0.5 - p) * 0.9 * (1 + order * 0.35) - leave * 1.6 * (1 + order * 0.3);
-      tiltX = -(1 - enter) * 0.85 + leave * 0.45;
-      turn = (p - 0.5) * 0.55;
+      const start = 0.05 + rank * 0.055;
+      const enter = THREE.MathUtils.smootherstep(p, start, start + 0.2);
+      sc.enter[rank] = enter;
+      // Cards fall in from above, tilted, and settle forward into place
+      dropY = (1 - enter) * 2.4;
+      tiltX = -(1 - enter) * 0.85;
       grow = 0.82 + 0.18 * enter;
+      if (sc.desktop) {
+        // Desktop: while scrolling through, cards drift downward at different depths,
+        // the ring turns slowly, and they tip away as the section leaves the screen
+        const leave = THREE.MathUtils.smootherstep(p, 0.8, 1);
+        dropY += (0.5 - p) * 0.9 * (1 + order * 0.35) - leave * 1.6 * (1 + order * 0.3);
+        tiltX += leave * 0.45;
+        turn = (p - 0.5) * 0.55;
+      }
     }
 
     const a = angle.current + swing.current + turn;
@@ -132,7 +143,7 @@ const RoomCard: React.FC<CardProps> = ({ room, index, focus, total, spacing, rad
   );
 };
 
-const Carousel = ({ rooms, focus, setFocus, onOpen }) => {
+const Carousel = ({ rooms, focus, setFocus, onOpen, indicatorRef }) => {
   const { viewport, camera, size, gl } = useThree();
   const phone = size.width < 720;
   // On phones the camera comes closer, so the front card fills most of the screen and its text is readable
@@ -144,11 +155,18 @@ const Carousel = ({ rooms, focus, setFocus, onOpen }) => {
   const radius = phone ? 3.4 : 4.6;
 
   // Page scroll swings the ring round; it springs back to the front card when scrolling stops
-  const scroll = useRef({ swing: 0, last: 0, ready: false, progress: 0, desktop: !phone });
+  const scroll = useRef({ swing: 0, last: 0, ready: false, progress: 0, desktop: !phone, reduced: false, enter: [] as number[] });
   scroll.current.desktop = !phone;
   const reduced = useRef(false);
   useEffect(() => {
-    reduced.current = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const set = () => {
+      reduced.current = mq.matches;
+      scroll.current.reduced = mq.matches;
+    };
+    set();
+    mq.addEventListener?.("change", set);
+    return () => mq.removeEventListener?.("change", set);
   }, []);
   useFrame((state) => {
     const sc = scroll.current;
@@ -156,7 +174,25 @@ const Carousel = ({ rooms, focus, setFocus, onOpen }) => {
     // Where the card area sits on screen: 0 = just below the screen, 0.5 = centred, 1 = just above
     const rect = gl.domElement.getBoundingClientRect();
     const vh = window.innerHeight;
-    sc.progress = reduced.current ? 0.5 : THREE.MathUtils.clamp((vh - rect.top) / (vh + rect.height), 0, 1);
+    const rawProgress = THREE.MathUtils.clamp((vh - rect.top) / (vh + rect.height), 0, 1);
+    sc.progress = reduced.current ? 0.5 : rawProgress;
+
+    // Scroll indicator under the cards: one segment per card, filled as that card arrives,
+    // plus a thin line showing how far through the card section you have scrolled
+    const ind = indicatorRef?.current;
+    if (ind) {
+      const segs = ind.querySelectorAll(".csi-seg-fill");
+      let revealed = 0;
+      segs.forEach((el: HTMLElement, i: number) => {
+        const e = sc.enter[i] ?? 0;
+        revealed += e;
+        el.style.transform = `scaleX(${e.toFixed(3)})`;
+      });
+      const line = ind.querySelector(".csi-line-fill") as HTMLElement | null;
+      if (line) line.style.transform = `scaleY(${rawProgress.toFixed(3)})`;
+      const cue = ind.querySelector(".csi-cue") as HTMLElement | null;
+      if (cue) cue.style.opacity = segs.length && revealed >= segs.length - 0.02 ? "0.45" : "1";
+    }
     if (!phone && !reduced.current) {
       // Desktop: the view leans gently toward the mouse and follows the scroll
       camera.position.x = THREE.MathUtils.lerp(camera.position.x, state.pointer.x * 0.45, 0.04);
@@ -842,6 +878,7 @@ export const RoomExplorer = ({ onBookNow }: { onBookNow?: (roomType: string, uni
   const [isMounted, setIsMounted] = useState(false);
   const [focus, setFocus] = useState(0);
   const dragX = useRef<number | null>(null);
+  const indicatorRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     setIsMounted(true);
@@ -909,7 +946,7 @@ export const RoomExplorer = ({ onBookNow }: { onBookNow?: (roomType: string, uni
             <ambientLight intensity={0.5} />
             <directionalLight position={[5, 5, 5]} intensity={1} color={CREAM} />
             <pointLight position={[-5, 5, -5]} intensity={0.5} color={GOLD} />
-            <Carousel rooms={roomsList} focus={focus} setFocus={setFocus} onOpen={setActiveRoom} />
+            <Carousel rooms={roomsList} focus={focus} setFocus={setFocus} onOpen={setActiveRoom} indicatorRef={indicatorRef} />
           </Canvas>
         ) : (
           <div style={{ height: "100%", background: "#111" }} />
@@ -944,6 +981,114 @@ export const RoomExplorer = ({ onBookNow }: { onBookNow?: (roomType: string, uni
             {d < 0 ? "‹" : "›"}
           </button>
         ))}
+
+        {/* Scroll indicator for the cards: fills one segment per card as they arrive */}
+        <div ref={indicatorRef} className="card-scroll-indicator" aria-hidden="true">
+          <span className="csi-cue">
+            Scroll
+            <span className="csi-line">
+              <span className="csi-line-fill" />
+              <span className="csi-dot" />
+            </span>
+          </span>
+          <span className="csi-segs">
+            {roomsList.map((r, i) => (
+              <span key={r.id || r.name || i} className="csi-seg">
+                <span className="csi-seg-fill" />
+              </span>
+            ))}
+          </span>
+        </div>
+        <style jsx>{`
+          .card-scroll-indicator {
+            position: absolute;
+            left: 50%;
+            bottom: 2.6rem;
+            transform: translateX(-50%);
+            z-index: 4;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            pointer-events: none;
+            color: rgba(245, 240, 225, 0.55);
+            font-size: 0.6rem;
+            font-weight: 600;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+          }
+          .csi-cue {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.6rem;
+            transition: opacity 0.6s ease;
+          }
+          .csi-line {
+            position: relative;
+            width: 1px;
+            height: 26px;
+            background: rgba(184, 155, 114, 0.22);
+            overflow: hidden;
+          }
+          .csi-line-fill {
+            position: absolute;
+            inset: 0;
+            background: #b89b72;
+            transform-origin: top;
+            transform: scaleY(0);
+          }
+          .csi-dot {
+            position: absolute;
+            left: -1px;
+            top: 0;
+            width: 3px;
+            height: 6px;
+            border-radius: 3px;
+            background: #f5f0e1;
+            animation: csiDrop 1.8s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+          }
+          @keyframes csiDrop {
+            0% { transform: translateY(-6px); opacity: 0; }
+            25% { opacity: 1; }
+            100% { transform: translateY(26px); opacity: 0; }
+          }
+          .csi-segs {
+            display: inline-flex;
+            gap: 6px;
+          }
+          .csi-seg {
+            position: relative;
+            width: 22px;
+            height: 2px;
+            border-radius: 2px;
+            background: rgba(184, 155, 114, 0.2);
+            overflow: hidden;
+          }
+          .csi-seg-fill {
+            position: absolute;
+            inset: 0;
+            background: #b89b72;
+            transform-origin: left;
+            transform: scaleX(0);
+          }
+          @media (max-width: 720px) {
+            .card-scroll-indicator {
+              bottom: 0.4rem;
+              gap: 0.8rem;
+            }
+            .csi-seg {
+              width: 16px;
+            }
+          }
+          @media (prefers-reduced-motion: reduce) {
+            .csi-dot {
+              animation: none;
+              display: none;
+            }
+            .csi-cue {
+              transition: none;
+            }
+          }
+        `}</style>
       </div>
 
       {/* Room name tabs under the cards */}
