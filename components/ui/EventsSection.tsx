@@ -77,7 +77,7 @@ export const EventsSection = () => {
     <section id="events" className="events-section apple-section">
       <div className="events-inner">
         <GSAPSection className="events-header">
-          <span className="fade-in-up events-eyebrow">Weddings · Parties · Events</span>
+          <span className="fade-in-up events-eyebrow"><span className="chapter-n">04</span>Weddings · Parties · Events</span>
           <h2 className="events-title apple-words">Celebrate at Aroohan</h2>
           <div className="line-reveal events-line" />
           <p className="fade-in-up events-intro">

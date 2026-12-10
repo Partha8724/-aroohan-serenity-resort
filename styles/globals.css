@@ -64,6 +64,39 @@ html, body {
   clip-path: inset(0 0 -20% 0);
 }
 
+/* Chapter numbers on section labels: "01  The Resort" */
+.chapter-n {
+  display: inline-block;
+  font-family: var(--font-display, serif);
+  font-size: 1.15em;
+  letter-spacing: 0.08em;
+  margin-right: 0.9em;
+  padding-right: 0.9em;
+  border-right: 1px solid rgba(184, 155, 114, 0.45);
+  opacity: 0.85;
+  font-variant-numeric: lining-nums;
+}
+
+/* Opening video: a very slow drift, like a film camera */
+.hero-video {
+  animation: heroDrift 40s ease-in-out infinite alternate;
+  transform-origin: 50% 60%;
+}
+@keyframes heroDrift {
+  from { transform: scale(1); }
+  to { transform: scale(1.08); }
+}
+
+/* One warm, gently muted look across all photos on the public site */
+.site-main img:not([src*="logo"]):not([src$=".svg"]),
+.site-main video {
+  filter: saturate(0.9) contrast(1.04) brightness(0.98) sepia(0.06);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-video { animation: none; }
+}
+
 /* Glassmorphism utility */
 .glass {
   backdrop-filter: blur(12px);
