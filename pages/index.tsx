@@ -598,12 +598,11 @@ export default function Home() {
                     boxShadow: "0 25px 50px rgba(0,0,0,0.3)",
                   }}
                 >
-                  <div style={{ height: "250px", width: "100%", position: "relative", overflow: "hidden" }}>
+                  <div style={{ aspectRatio: "3 / 2", width: "100%", position: "relative", overflow: "hidden" }}>
                     <img
-                      className="zoom-in-bg"
                       src="/img/rooms/resort-aerial.jpg" loading="lazy" decoding="async"
                       alt="Arowana, our restaurant on a reclaimed ship, beside the villas on the Brahmaputra"
-                      style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "30% 80%" }}
+                      style={{ display: "block", width: "100%", height: "100%", aspectRatio: "3 / 2", objectFit: "cover", objectPosition: "50% 50%" }}
                     />
                   </div>
                   <div style={{ padding: "3rem 2.5rem" }}>
