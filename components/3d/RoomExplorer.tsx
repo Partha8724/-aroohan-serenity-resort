@@ -1233,7 +1233,7 @@ export const RoomExplorer = ({ onBookNow }: { onBookNow?: (roomType: string, uni
                     <h4 style={{ color: CREAM, fontFamily: "var(--font-display)", fontSize: "1.65rem", fontWeight: 500, letterSpacing: "0.02em", margin: 0 }}>{room.name}</h4>
                     <span style={{ display: "block", marginTop: "0.25rem", fontSize: "0.7rem", letterSpacing: "2px", textTransform: "uppercase", color: "rgba(245,240,225,0.5)" }}>
                       From {inr(room.price)} a night ·{" "}
-                      <a href={`/rooms/${room.id}`} style={{ color: GOLD, textDecoration: "none" }}>
+                      <a href={`/rooms/${room.id}`} style={{ color: GOLD, textDecoration: "none", whiteSpace: "nowrap" }}>
                         Room page →
                       </a>
                     </span>

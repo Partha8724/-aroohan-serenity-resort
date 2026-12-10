@@ -77,6 +77,23 @@ html, body {
   font-variant-numeric: lining-nums;
 }
 
+/* Photos open like a curtain the first time they scroll into view (components/ui/PhotoReveal.tsx) */
+.pr-ready {
+  clip-path: inset(0 0 100% 0);
+  transition: clip-path 1.5s cubic-bezier(0.77, 0, 0.18, 1);
+}
+.pr-ready.pr-in {
+  clip-path: inset(0 0 0 0);
+}
+
+/* Calmer, slower hovers on cards and buttons across the public site */
+.site-main .apple-card,
+.site-main .exp-tile,
+.site-main .map-btn {
+  transition-duration: 0.6s !important;
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
 /* Opening video: a very slow drift, like a film camera */
 .hero-video {
   animation: heroDrift 40s ease-in-out infinite alternate;
@@ -180,6 +197,11 @@ html.lenis {
 
 .lenis.lenis-stopped {
   overflow: hidden;
+}
+
+/* Section links land just below the fixed header, with or without smooth scrolling */
+html {
+  scroll-padding-top: 88px;
 }
 
 .lenis.lenis-scrolling iframe {

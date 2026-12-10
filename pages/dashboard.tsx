@@ -967,7 +967,7 @@ export default function CustomerDashboard() {
 
         {/* LOGGED OUT STATE */}
         {!user && !booking && (
-          <div style={{ width: "100%", maxWidth: "1200px", display: "grid", gridTemplateColumns: "1fr 1fr", gap: "2.5rem", width: "100%" }} className="responsive-auth-grid">
+          <div style={{ width: "100%", maxWidth: "1200px", display: "grid", gridTemplateColumns: "1fr 1fr", gap: "2.5rem" }} className="responsive-auth-grid">
             
             {/* Left: Classic Booking Lookup */}
             <div

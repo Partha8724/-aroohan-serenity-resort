@@ -98,7 +98,7 @@ export const MagneticButton: React.FC<MagneticButtonProps> = ({
       data-cursor={dataCursor}
       id={id}
     >
-      <div ref={textRef} style={{ pointerEvents: "none" }}>
+      <div ref={textRef}>
         {children}
       </div>
       <style jsx global>{`

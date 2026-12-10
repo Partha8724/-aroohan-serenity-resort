@@ -20,6 +20,10 @@ import { TodayAtAroohan } from "../components/ui/TodayAtAroohan";
 import { HeadingReveal } from "../components/ui/HeadingReveal";
 import { Ornament } from "../components/ui/Ornament";
 import { StickyReserve } from "../components/ui/StickyReserve";
+import { PhotoReveal } from "../components/ui/PhotoReveal";
+import { RiverDolphin } from "../components/ui/RiverDolphin";
+import { DayTimeline } from "../components/ui/DayTimeline";
+import { Magnetic } from "../components/ui/Magnetic";
 import { resort as RESORT } from "../lib/resort";
 import { ROOM_CATALOG as CATALOG, ROOM_AMENITIES as AMENITIES } from "../lib/roomCatalog";
 import { resort, waLink } from "../lib/resort";
@@ -113,6 +117,8 @@ export default function Home() {
       <EnquiryTracker />
       <HeadingReveal />
       <StickyReserve onReserve={triggerReserveModal} />
+      <PhotoReveal />
+      <Magnetic />
       <main className="site-main" style={{ minHeight: "100vh", position: "relative" }}>
         <AppleScroll />
         
@@ -434,6 +440,9 @@ export default function Home() {
                 </figure>
               ))}
             </div>
+
+            {/* A suggested day, morning to night */}
+            <DayTimeline />
           </div>
         </section>
 
@@ -592,9 +601,9 @@ export default function Home() {
                   <div style={{ height: "250px", width: "100%", position: "relative", overflow: "hidden" }}>
                     <img
                       className="zoom-in-bg"
-                      src="/img/restaurant/arowana-ship.jpg" loading="lazy" decoding="async"
-                      alt="Arowana, our restaurant on a reclaimed ship by the Brahmaputra"
-                      style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "50% 60%" }}
+                      src="/img/rooms/resort-aerial.jpg" loading="lazy" decoding="async"
+                      alt="Arowana, our restaurant on a reclaimed ship, beside the villas on the Brahmaputra"
+                      style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "30% 80%" }}
                     />
                   </div>
                   <div style={{ padding: "3rem 2.5rem" }}>
@@ -665,6 +674,9 @@ export default function Home() {
               </figure>
             ))}
           </div>
+          <div style={{ maxWidth: 1200, margin: "0 auto", padding: "0 2rem" }}>
+            <RiverDolphin />
+          </div>
         </section>
 
         <Ornament />
@@ -686,6 +698,12 @@ export default function Home() {
             zIndex: 2,
           }}
         >
+          {/* Sign-off */}
+          <div className="signoff">
+            <p>See you by the river.</p>
+            <Ornament />
+          </div>
+
           {/* Map */}
           <div className="map-block apple-card">
             <div className="map-info">
@@ -696,7 +714,7 @@ export default function Home() {
                 from Pobitora Wildlife Sanctuary.
               </p>
               <div style={{ display: "flex", flexWrap: "wrap", gap: "0.7rem" }}>
-                <a className="map-btn gold" href={resort.mapsLink} target="_blank" rel="noopener">
+                <a className="map-btn gold" data-magnetic href={resort.mapsLink} target="_blank" rel="noopener">
                   Get Directions
                 </a>
                 <a className="map-btn" href={waLink("Hello Aroohan, please share your location and how to reach the resort.")} target="_blank" rel="noopener">
@@ -705,6 +723,26 @@ export default function Home() {
                 <a className="map-btn" href={`tel:${resort.phoneIntl}`}>
                   Call {resort.phoneDisplay}
                 </a>
+              </div>
+              <div className="routes">
+                <span className="routes-k">Getting here</span>
+                {[
+                  ["From Guwahati airport", "Lokpriya Gopinath Bordoloi International Airport, Guwahati"],
+                  ["From Guwahati railway station", "Guwahati Railway Station, Paltan Bazaar, Guwahati"],
+                  ["From Guwahati city", "Guwahati, Assam"],
+                ].map(([label, origin]) => (
+                  <a
+                    key={label}
+                    className="route"
+                    target="_blank"
+                    rel="noopener"
+                    href={`https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(origin)}&destination=${encodeURIComponent(
+                      `Aroohan Serenity Resort, ${resort.address.line1}, ${resort.address.city}, ${resort.address.state} ${resort.address.pin}`
+                    )}&travelmode=driving`}
+                  >
+                    {label} <span aria-hidden="true">→</span>
+                  </a>
+                ))}
               </div>
             </div>
             <iframe
@@ -1091,6 +1129,45 @@ export default function Home() {
         }
         .wa-float:hover {
           transform: scale(1.08);
+        }
+        .signoff {
+          text-align: center;
+          margin: 1rem auto 4rem;
+        }
+        .signoff p {
+          margin: 0;
+          font-family: var(--font-display, serif);
+          font-style: italic;
+          font-weight: 400;
+          font-size: clamp(2.2rem, 6vw, 4.6rem);
+          color: #f5f0e1;
+          letter-spacing: 0.01em;
+        }
+        .routes {
+          margin-top: 1.5rem;
+          padding-top: 1.2rem;
+          border-top: 1px solid rgba(245, 240, 225, 0.08);
+          display: flex;
+          flex-direction: column;
+          gap: 0.55rem;
+        }
+        .routes-k {
+          font-size: 0.65rem;
+          letter-spacing: 3px;
+          text-transform: uppercase;
+          color: #b89b72;
+          font-weight: 600;
+          margin-bottom: 0.2rem;
+        }
+        .route {
+          color: rgba(245, 240, 225, 0.78);
+          text-decoration: none;
+          font-size: 0.88rem;
+          transition: color 0.4s ease, padding 0.4s ease;
+        }
+        .route:hover {
+          color: #b89b72;
+          padding-left: 4px;
         }
         .exp-head {
           margin: 7rem 0 2.2rem;
