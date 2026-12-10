@@ -1,55 +1,31 @@
 import type { NextApiRequest, NextApiResponse } from "next";
-import { readDatabase } from "../../../lib/db";
-import { getRooms } from "../../../lib/enterprise";
+import { getStore } from "../../../lib/booking/store";
+import { UNITS, unitByName, isIsoDate, overlapNights } from "../../../lib/booking/units";
 
-export default function handler(req: NextApiRequest, res: NextApiResponse) {
-  if (req.method !== "POST") {
-    return res.status(405).json({ error: "Method not allowed" });
+// Is a room type (and optionally one room) free for these dates?
+export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+  if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
+  const { roomType, checkIn, checkOut, unit } = req.body || {};
+  if (!roomType || !isIsoDate(checkIn) || !isIsoDate(checkOut) || checkOut <= checkIn) {
+    return res.status(400).json({ error: "Missing or invalid dates or room type." });
   }
-
   try {
-    const { roomType, checkIn, checkOut } = req.body;
-    if (!roomType || !checkIn || !checkOut) {
-      return res.status(400).json({ error: "Missing required dates or roomType parameters." });
-    }
-
-    const rooms = getRooms();
-    const matchedRoom = rooms.find((r) => r.name === roomType);
-    const max = matchedRoom ? matchedRoom.availableCount : 3;
-    const db = readDatabase();
-
-    const start = new Date(checkIn);
-    const end = new Date(checkOut);
-
-    // Audit overlapping non-cancelled reservations
-    const overlapping = db.filter((b) => {
-      if (b.roomType !== roomType) return false;
-      if (b.status === "CANCELLED") return false;
-
-      const bStart = new Date(b.checkIn);
-      const bEnd = new Date(b.checkOut);
-
-      // Overlap condition: start of B is before end of A, AND end of B is after start of A
-      return start < bEnd && end > bStart;
-    });
-
-    const activeBookingsCount = overlapping.length;
-
-    let availabilityStatus: "Available" | "Limited Rooms" | "Sold Out" = "Available";
-    if (activeBookingsCount >= max) {
-      availabilityStatus = "Sold Out";
-    } else if (activeBookingsCount === max - 1) {
-      availabilityStatus = "Limited Rooms";
-    }
-
+    const units = UNITS.filter((u) => u.roomType === roomType);
+    const occ = await getStore().occupancy(checkIn, checkOut);
+    const free = units.filter((u) => !occ.some((o) => o.unitId === u.id && overlapNights(o.checkIn, o.checkOut, checkIn, checkOut) > 0));
+    const chosen = unit ? unitByName(unit) : null;
+    const chosenFree = chosen ? free.some((u) => u.id === chosen.id) : free.length > 0;
+    const status = free.length === 0 ? "Sold Out" : free.length === 1 ? "Limited Rooms" : "Available";
     return res.status(200).json({
       success: true,
-      status: availabilityStatus,
-      availableCount: Math.max(0, max - activeBookingsCount),
-      totalInventory: max
+      status,
+      availableCount: free.length,
+      totalInventory: units.length,
+      freeUnits: free.map((u) => u.name),
+      chosenFree,
     });
   } catch (error) {
-    console.error("Availability Check error:", error);
+    console.error("Availability check error:", error);
     return res.status(500).json({ error: "Internal server error" });
   }
 }

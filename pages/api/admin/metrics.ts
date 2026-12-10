@@ -1,15 +1,13 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 import { readDatabase } from "../../../lib/db";
 import { getHousekeeping, getMaintenance } from "../../../lib/enterprise";
+import { requireAdmin } from "../../../lib/adminAuth";
 
-export default function handler(req: NextApiRequest, res: NextApiResponse) {
+export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   try {
-    const authHeader = req.headers.authorization;
     
     // Authorization check
-    if (!authHeader || authHeader !== "Bearer AroohanAdmin8724") {
-      return res.status(401).json({ error: "Unauthorized access: admin passcode mismatch." });
-    }
+    if (!(await requireAdmin(req, res))) return;
 
     const bookings = readDatabase();
     const hk = getHousekeeping();

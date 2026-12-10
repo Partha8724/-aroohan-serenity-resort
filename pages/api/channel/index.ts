@@ -1,14 +1,12 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 import { getChannels, syncChannels } from "../../../lib/enterprise";
+import { requireAdmin } from "../../../lib/adminAuth";
 
-export default function handler(req: NextApiRequest, res: NextApiResponse) {
+export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   try {
-    const authHeader = req.headers.authorization;
     
     // Auth validation checks
-    if (!authHeader || authHeader !== "Bearer AroohanAdmin8724") {
-      return res.status(401).json({ error: "Unauthorized access: admin verification error." });
-    }
+    if (!(await requireAdmin(req, res))) return;
 
     if (req.method === "GET") {
       const channels = getChannels();

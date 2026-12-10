@@ -415,7 +415,7 @@ export default function CustomerDashboard() {
       }
 
       // 2. Fetch Spa Bookings
-      const spaRes = await fetch("/api/spa");
+      const spaRes = await fetch(`/api/spa?bookingId=${encodeURIComponent(bk.id)}`);
       const spaData = await spaRes.json();
       if (spaData.success) {
         const filtered = (spaData.bookings || []).filter((s: any) => s.bookingId === bk.id);

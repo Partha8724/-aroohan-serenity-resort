@@ -3,13 +3,20 @@ import { getSpaBookings, updateSpaBooking } from "../../../lib/enterprise";
 import crypto from "crypto";
 import fs from "fs";
 import path from "path";
+import { requireAdmin } from "../../../lib/adminAuth";
 
-export default function handler(req: NextApiRequest, res: NextApiResponse) {
+export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   const dbPath = path.join(process.cwd(), "db_enterprise.json");
 
   try {
     if (req.method === "GET") {
       const bookings = getSpaBookings();
+      const { bookingId } = req.query;
+      // A guest sees only the spa bookings for their own stay; the full list is for the admin only
+      if (bookingId) {
+        return res.status(200).json({ success: true, bookings: bookings.filter((b) => b.bookingId === String(bookingId)) });
+      }
+      if (!(await requireAdmin(req, res))) return;
       return res.status(200).json({ success: true, bookings });
     }
 
@@ -42,10 +49,7 @@ export default function handler(req: NextApiRequest, res: NextApiResponse) {
       }
 
       if (action === "update_status") {
-        const authHeader = req.headers.authorization;
-        if (!authHeader || authHeader !== "Bearer AroohanAdmin8724") {
-          return res.status(401).json({ error: "Unauthorized access: admin key mismatch." });
-        }
+        if (!(await requireAdmin(req, res))) return;
 
         updateSpaBooking(spaBookingId, status);
         return res.status(200).json({ success: true });

@@ -14,7 +14,7 @@ const AmbientParticles = () => {
 
   useEffect(() => {
     const isMobile = window.innerWidth < 768;
-    const finalCount = isMobile ? 50 : 150;
+    const finalCount = isMobile ? 24 : 70; // fewer, quieter particles
     setCount(finalCount);
 
     const positions = new Float32Array(finalCount * 3);
@@ -44,10 +44,10 @@ const AmbientParticles = () => {
     <points ref={meshRef}>
       <bufferGeometry ref={geomRef} />
       <pointsMaterial
-        size={0.05}
+        size={0.035}
         color="#b89b72"
         transparent
-        opacity={0.6}
+        opacity={0.35}
         sizeWrite={false}
       />
     </points>

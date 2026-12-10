@@ -3,8 +3,9 @@ import { getRestaurantOrders, updateRestaurantOrder } from "../../../lib/enterpr
 import crypto from "crypto";
 import fs from "fs";
 import path from "path";
+import { requireAdmin } from "../../../lib/adminAuth";
 
-export default function handler(req: NextApiRequest, res: NextApiResponse) {
+export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   const dbPath = path.join(process.cwd(), "db_enterprise.json");
 
   try {
@@ -15,6 +16,8 @@ export default function handler(req: NextApiRequest, res: NextApiResponse) {
         const filtered = orders.filter((o) => o.bookingId === String(bookingId));
         return res.status(200).json({ success: true, orders: filtered });
       }
+      // The full list of every guest's orders is for the admin only
+      if (!(await requireAdmin(req, res))) return;
       return res.status(200).json({ success: true, orders });
     }
 
@@ -50,10 +53,7 @@ export default function handler(req: NextApiRequest, res: NextApiResponse) {
       }
 
       if (action === "update_status") {
-        const authHeader = req.headers.authorization;
-        if (!authHeader || authHeader !== "Bearer AroohanAdmin8724") {
-          return res.status(401).json({ error: "Unauthorized access: admin passcode required." });
-        }
+        if (!(await requireAdmin(req, res))) return;
 
         updateRestaurantOrder(orderId, status);
         return res.status(200).json({ success: true });

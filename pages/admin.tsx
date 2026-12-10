@@ -1,5 +1,11 @@
 import { useState, useEffect, useRef } from "react";
 import Head from "next/head";
+import type { GetServerSideProps } from "next";
+import { signIn, signOut } from "next-auth/react";
+import { getServerSession } from "next-auth/next";
+import { authOptions } from "../lib/authOptions";
+import { isAdminEmail } from "../lib/adminEmails";
+import { CalendarPanel, RequestsPanel, EnquiriesPanel, ReportsPanel, useLive } from "../components/admin/ResortDesk";
 import { CustomCursor } from "../components/ui/CustomCursor";
 
 interface Booking {
@@ -101,12 +107,21 @@ interface ChannelState {
   syncedRooms: number;
 }
 
-export default function AdminDashboard() {
-  const [isAdmin, setIsAdmin] = useState(false);
-  const [adminKey, setAdminKey] = useState("");
-  const [loginStep, setLoginStep] = useState(1); // 1: Password, 2: 2FA Verification
-  const [twoFactorCode, setTwoFactorCode] = useState("");
-  const [activeTab, setActiveTab] = useState("pms");
+// The server checks the Google sign-in before the page is sent. Anyone who is not the admin
+// receives only the sign-in screen: no bookings, no guest details.
+export const getServerSideProps: GetServerSideProps = async (ctx) => {
+  const session = await getServerSession(ctx.req, ctx.res, authOptions).catch(() => null);
+  const email = session?.user?.email || null;
+  const authError = typeof ctx.query.error === "string" ? ctx.query.error : null;
+  return { props: { adminEmail: isAdminEmail(email) ? email : null, authError } };
+};
+
+export default function AdminDashboard({ adminEmail, authError }: { adminEmail: string | null; authError: string | null }) {
+  const [isAdmin, setIsAdmin] = useState(!!adminEmail);
+  // Admin requests are authorised by the Google sign-in cookie; this value is only a placeholder
+  const [adminKey, setAdminKey] = useState(adminEmail ? "session" : "");
+  const [activeTab, setActiveTab] = useState("calendar");
+  const live = useLive(!!adminEmail);
 
   // Subsystems States
   const [bookings, setBookings] = useState<Booking[]>([]);
@@ -344,40 +359,9 @@ export default function AdminDashboard() {
     }
   };
 
-  const handleLoginSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleGoogleSignIn = () => {
     setErrorMsg("");
-
-    try {
-      if (loginStep === 1) {
-        const res = await fetch("/api/auth", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ action: "login", key: adminKey }),
-        });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error);
-
-        setLoginStep(2);
-        return;
-      }
-
-      if (loginStep === 2) {
-        const res = await fetch("/api/auth", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ action: "verify_2fa", code: twoFactorCode }),
-        });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error);
-
-        localStorage.setItem("aroohan_admin_token", data.token);
-        setIsAdmin(true);
-        loadDashboardData(data.token);
-      }
-    } catch (err: any) {
-      setErrorMsg(err.message || "Authentication failed.");
-    }
+    signIn("google", { callbackUrl: "/admin" });
   };
 
   const loadDashboardData = async (token: string) => {
@@ -459,20 +443,18 @@ export default function AdminDashboard() {
   };
 
   useEffect(() => {
-    const token = localStorage.getItem("aroohan_admin_token");
-    if (token === "AroohanAdmin8724") {
-      setIsAdmin(true);
-      setAdminKey(token);
-      loadDashboardData(token);
-    }
+    // Clear the old password-based login left in this browser, if any
+    try {
+      localStorage.removeItem("aroohan_admin_token");
+    } catch {}
+    if (adminEmail) loadDashboardData("session");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const handleLogout = () => {
-    localStorage.removeItem("aroohan_admin_token");
     setIsAdmin(false);
     setAdminKey("");
-    setLoginStep(1);
-    setTwoFactorCode("");
+    signOut({ callbackUrl: "/admin" });
   };
 
   const handleChannelSync = async () => {
@@ -740,6 +722,7 @@ export default function AdminDashboard() {
       <Head>
         <title>Aroohan Operations | Enterprise Resort PMS Portal</title>
         <meta name="robots" content="noindex, nofollow" />
+        <meta name="robots" content="noindex, nofollow" />
       </Head>
 
       <CustomCursor />
@@ -777,46 +760,33 @@ export default function AdminDashboard() {
               <h2 style={{ fontSize: "2rem", fontWeight: 300, color: "#f5f0e1", marginTop: "0.5rem" }}>Operations</h2>
             </div>
 
-            {errorMsg && (
-              <div style={{ padding: "0.8rem", background: "rgba(255,0,0,0.12)", borderRadius: "8px", border: "1px solid red", color: "#ffbaba", fontSize: "0.8rem", marginBottom: "1.5rem", textAlign: "center" }}>
-                {errorMsg}
+            {(errorMsg || authError) && (
+              <div style={{ padding: "0.8rem", background: "rgba(255,0,0,0.12)", borderRadius: "8px", border: "1px solid red", color: "#ffbaba", fontSize: "0.8rem", marginBottom: "1.5rem", textAlign: "center", lineHeight: 1.5 }}>
+                {errorMsg ||
+                  (authError === "AccessDenied"
+                    ? "This Google account does not have access to the admin panel."
+                    : "Sign-in could not be completed. Please try again.")}
               </div>
             )}
 
-            <form onSubmit={handleLoginSubmit} style={{ display: "flex", flexDirection: "column", gap: "1.5rem" }}>
-              {loginStep === 1 ? (
-                <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
-                  <label style={{ fontSize: "0.65rem", color: "#b89b72", letterSpacing: "1px", textTransform: "uppercase" }}>Security Key Credentials</label>
-                  <input
-                    type="password"
-                    placeholder="Enter security access key"
-                    value={adminKey}
-                    onChange={(e) => setAdminKey(e.target.value)}
-                    style={{ background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.1)", borderRadius: "8px", color: "#f5f0e1", padding: "0.8rem", outline: "none", textAlign: "center", letterSpacing: "2px" }}
-                  />
-                </div>
-              ) : (
-                <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
-                  <label style={{ fontSize: "0.65rem", color: "#b89b72", letterSpacing: "1px", textTransform: "uppercase" }}>Two-Factor Auth Passcode</label>
-                  <input
-                    type="text"
-                    placeholder="Enter 2FA verification code"
-                    value={twoFactorCode}
-                    onChange={(e) => setTwoFactorCode(e.target.value)}
-                    style={{ background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.1)", borderRadius: "8px", color: "#f5f0e1", padding: "0.8rem", outline: "none", textAlign: "center", letterSpacing: "4px" }}
-                  />
-                  <span style={{ fontSize: "0.65rem", color: "rgba(245,240,225,0.4)", textAlign: "center", marginTop: "4px" }}>Passcode: 8724</span>
-                </div>
-              )}
+            <p style={{ color: "rgba(245,240,225,0.6)", fontSize: "0.85rem", lineHeight: 1.6, textAlign: "center", margin: "0 0 1.8rem" }}>
+              Sign in with the resort&apos;s Google account to continue.
+            </p>
 
-              <button
-                type="submit"
-                className="button"
-                style={{ width: "100%", padding: "0.9rem", borderRadius: "50px", backgroundColor: "#b89b72", color: "#111", fontWeight: 600, letterSpacing: "2px", textTransform: "uppercase", fontSize: "0.75rem", border: "none", cursor: "pointer" }}
-              >
-                {loginStep === 1 ? "Verify Credentials" : "Authorize Session"}
-              </button>
-            </form>
+            <button
+              type="button"
+              onClick={handleGoogleSignIn}
+              className="button"
+              style={{ width: "100%", padding: "0.9rem", borderRadius: "50px", backgroundColor: "#f5f0e1", color: "#111", fontWeight: 600, letterSpacing: "1px", fontSize: "0.85rem", border: "none", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: "0.7rem" }}
+            >
+              <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
+                <path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z" />
+                <path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z" />
+                <path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z" />
+                <path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z" />
+              </svg>
+              Sign in with Google
+            </button>
           </div>
         ) : (
           /* Multi-Tab Enterprise Operations Panel */
@@ -829,10 +799,44 @@ export default function AdminDashboard() {
                 <h3 style={{ fontSize: "1.4rem", fontWeight: 300, margin: "5px 0 0 0", color: "#f5f0e1" }}>Aroohan</h3>
               </div>
 
+              <span style={{ fontSize: "0.6rem", color: "rgba(245,240,225,0.4)", letterSpacing: "2px", textTransform: "uppercase", padding: "0 1.2rem" }}>Resort desk</span>
+              {[
+                { id: "calendar", label: "Room Calendar", badge: 0 },
+                { id: "requests", label: "Booking Requests", badge: live.pendingHolds },
+                { id: "enquiries", label: "Enquiries", badge: live.newEnquiries },
+                { id: "reports", label: "Reports", badge: 0 },
+              ].map((tab) => (
+                <button
+                  key={tab.id}
+                  onClick={() => setActiveTab(tab.id)}
+                  style={{
+                    background: activeTab === tab.id ? "rgba(184, 155, 114, 0.15)" : "transparent",
+                    border: "none",
+                    borderRadius: "8px",
+                    color: activeTab === tab.id ? "#b89b72" : "rgba(245,240,225,0.85)",
+                    padding: "0.85rem 1.2rem",
+                    textAlign: "left",
+                    cursor: "pointer",
+                    fontSize: "0.86rem",
+                    fontWeight: activeTab === tab.id ? 600 : 500,
+                    letterSpacing: "1px",
+                    transition: "all 0.3s ease",
+                    borderLeft: activeTab === tab.id ? "3px solid #b89b72" : "3px solid transparent",
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                  }}
+                >
+                  {tab.label}
+                  {tab.badge > 0 && (
+                    <span style={{ background: "#b89b72", color: "#111", borderRadius: 20, fontSize: "0.68rem", fontWeight: 700, padding: "1px 8px" }}>{tab.badge}</span>
+                  )}
+                </button>
+              ))}
+              <span style={{ fontSize: "0.6rem", color: "rgba(245,240,225,0.4)", letterSpacing: "2px", textTransform: "uppercase", padding: "1.4rem 1.2rem 0" }}>More tools</span>
               {[
                 { id: "pms", label: "Cottages & PMS" },
                 { id: "rooms", label: "Manage Rooms" },
-                { id: "bookings", label: "Reservations" },
                 { id: "restaurant", label: "Dining & Wellness" },
                 { id: "concierge", label: "Digital Concierge" },
                 { id: "reviews", label: "Review Moderation" },
@@ -841,7 +845,6 @@ export default function AdminDashboard() {
                 { id: "channels", label: "Channel Manager" },
                 { id: "coupons", label: "Manage Coupons" },
                 { id: "crm", label: "CRM & Guests" },
-                { id: "analytics", label: "Reports & Analytics" },
                 { id: "security", label: "System Security" },
               ].map((tab) => (
                 <button
@@ -888,6 +891,10 @@ export default function AdminDashboard() {
 
             {/* Subsystem Panels Rendering Area */}
             <section style={{ minWidth: 0 }}>
+              {activeTab === "calendar" && <CalendarPanel version={live.version} mode={live.mode} />}
+              {activeTab === "requests" && <RequestsPanel version={live.version} mode={live.mode} />}
+              {activeTab === "enquiries" && <EnquiriesPanel version={live.version} mode={live.mode} />}
+              {activeTab === "reports" && <ReportsPanel version={live.version} mode={live.mode} />}
               
               {/* TAB: Manage Rooms */}
               {activeTab === "rooms" && (

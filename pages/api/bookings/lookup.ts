@@ -1,7 +1,8 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 import { readDatabase } from "../../../lib/db";
+import { findGuestStay } from "../../../lib/booking/guestStay";
 
-export default function handler(req: NextApiRequest, res: NextApiResponse) {
+export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (req.method !== "POST") {
     return res.status(405).json({ error: "Method not allowed" });
   }
@@ -12,6 +13,10 @@ export default function handler(req: NextApiRequest, res: NextApiResponse) {
     if (!bookingId || !email) {
       return res.status(400).json({ error: "Missing Booking ID or Lead Guest Email parameter." });
     }
+
+    // Bookings made with the new booking system (references like AR2612-XXXX)
+    const live = await findGuestStay(String(bookingId), String(email));
+    if (live) return res.status(200).json({ success: true, booking: live.booking });
 
     const db = readDatabase();
     const found = db.find(

@@ -1,7 +1,8 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 import { getConciergeRequests, createConciergeRequest, updateConciergeRequest } from "../../../lib/enterprise";
+import { requireAdmin } from "../../../lib/adminAuth";
 
-export default function handler(req: NextApiRequest, res: NextApiResponse) {
+export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   try {
     if (req.method === "GET") {
       const { bookingId } = req.query;
@@ -11,6 +12,8 @@ export default function handler(req: NextApiRequest, res: NextApiResponse) {
         const filtered = allReqs.filter((r) => r.bookingId === String(bookingId));
         return res.status(200).json({ success: true, requests: filtered });
       }
+      // The full list of every guest's requests is for the admin only
+      if (!(await requireAdmin(req, res))) return;
       return res.status(200).json({ success: true, requests: allReqs });
     }
 
@@ -32,7 +35,8 @@ export default function handler(req: NextApiRequest, res: NextApiResponse) {
     }
 
     if (req.method === "PUT") {
-      // Allow admin status updates
+      // Status updates are for the admin only
+      if (!(await requireAdmin(req, res))) return;
       const { id, status } = req.body;
       if (!id || !status) {
         return res.status(400).json({ error: "Missing concierge request id or status." });

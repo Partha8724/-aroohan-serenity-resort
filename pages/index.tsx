@@ -14,6 +14,14 @@ import { BookingWizard } from "../components/ui/BookingWizard";
 import { EventsSection } from "../components/ui/EventsSection";
 import { AppleScroll } from "../components/animations/AppleScroll";
 import { GuestReviews } from "../components/ui/GuestReviews";
+import { EnquiryTracker } from "../components/ui/EnquiryTracker";
+import { DayMood } from "../components/ui/DayMood";
+import { TodayAtAroohan } from "../components/ui/TodayAtAroohan";
+import { HeadingReveal } from "../components/ui/HeadingReveal";
+import { Ornament } from "../components/ui/Ornament";
+import { StickyReserve } from "../components/ui/StickyReserve";
+import { resort as RESORT } from "../lib/resort";
+import { ROOM_CATALOG as CATALOG, ROOM_AMENITIES as AMENITIES } from "../lib/roomCatalog";
 import { resort, waLink } from "../lib/resort";
 import { ROOM_CATALOG, inr } from "../lib/roomCatalog";
 
@@ -57,8 +65,40 @@ export default function Home() {
         />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <link rel="icon" href="/img/logo-gold.png" />
+        <meta property="og:type" content="website" />
         <meta property="og:title" content="Aroohan Serenity Resort, Guwahati" />
-        <meta property="og:image" content="/img/river-sunset.jpg" />
+        <meta property="og:description" content="Rooms and villas among the teak trees on the banks of the Brahmaputra at Chandrapur, 20 km from Guwahati." />
+        <meta property="og:image" content={`${RESORT.siteUrl}/img/river-sunset.jpg`} />
+        <meta property="og:url" content={RESORT.siteUrl} />
+        <meta name="twitter:card" content="summary_large_image" />
+        <link rel="canonical" href={RESORT.siteUrl} />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify({
+              "@context": "https://schema.org",
+              "@type": "Resort",
+              name: RESORT.name,
+              url: RESORT.siteUrl,
+              image: [`${RESORT.siteUrl}/img/river-sunset.jpg`, `${RESORT.siteUrl}/img/rooms/resort-aerial.jpg`],
+              telephone: RESORT.phoneIntl,
+              email: RESORT.email,
+              address: {
+                "@type": "PostalAddress",
+                streetAddress: RESORT.address.line1,
+                addressLocality: RESORT.address.city,
+                addressRegion: RESORT.address.state,
+                postalCode: RESORT.address.pin,
+                addressCountry: "IN",
+              },
+              checkinTime: "14:00",
+              checkoutTime: "12:00",
+              priceRange: `₹${Math.min(...CATALOG.map((r) => r.price)).toLocaleString("en-IN")} and up per night`,
+              amenityFeature: AMENITIES.map((a) => ({ "@type": "LocationFeatureSpecification", name: a, value: true })),
+              sameAs: [RESORT.instagram],
+            }),
+          }}
+        />
         {/* Fonts are served from this site: see the @font-face rules in styles/globals.css */}
         <link rel="preload" href="/fonts/cormorant-garamond-latin-400-normal.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
         <link rel="preload" href="/fonts/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
@@ -70,6 +110,9 @@ export default function Home() {
       <CustomCursor />
       <Navbar onReserveClick={triggerReserveModal} />
 
+      <EnquiryTracker />
+      <HeadingReveal />
+      <StickyReserve onReserve={triggerReserveModal} />
       <main className="site-main" style={{ minHeight: "100vh", position: "relative" }}>
         <AppleScroll />
         
@@ -95,6 +138,7 @@ export default function Home() {
             muted
             playsInline
             poster="/images/pic-1.jpg"
+            className="hero-video"
             style={{
               position: "absolute",
               top: 0,
@@ -120,6 +164,9 @@ export default function Home() {
               zIndex: 0,
             }}
           />
+
+          {/* Light that follows the time of day at the resort */}
+          <DayMood />
 
           {/* Background 3D Particle Scene */}
           <HeroScene />
@@ -179,6 +226,10 @@ export default function Home() {
               Rooms and villas among the teak at Chandrapur, 20 km from Guwahati, with three farms, two ponds, two hillocks, and Arowana, our restaurant on a reclaimed ship.
             </p>
 
+            <div className="fade-in-up">
+              <TodayAtAroohan />
+            </div>
+
             {/* Glassmorphic Booking Widget */}
             <div className="fade-in-up" id="booking" style={{ width: "100%", display: "flex", justifyContent: "center" }}>
               <BookingWidget
@@ -219,7 +270,7 @@ export default function Home() {
                   textTransform: "uppercase",
                 }}
               >
-                The Resort
+                <span className="chapter-n">01</span>The Resort
               </span>
               <h2
                 className="apple-words"
@@ -386,6 +437,8 @@ export default function Home() {
           </div>
         </section>
 
+        <Ornament />
+
         {/* SUITES SECTION: 3D Room Explorer */}
         <section
           id="suites"
@@ -426,7 +479,7 @@ export default function Home() {
                   textTransform: "uppercase",
                 }}
               >
-                Rooms & Villas
+                <span className="chapter-n">02</span>Rooms & Villas
               </span>
               <h2
                 className="apple-words"
@@ -463,6 +516,8 @@ export default function Home() {
           </div>
         </section>
 
+        <Ornament />
+
         {/* WELLNESS SECTION: Luxury Details */}
         <section
           id="arowana"
@@ -488,7 +543,7 @@ export default function Home() {
                   textTransform: "uppercase",
                 }}
               >
-                Our Restaurant
+                <span className="chapter-n">03</span>Our Restaurant
               </span>
               <h2
                 className="apple-words"
@@ -612,6 +667,8 @@ export default function Home() {
           </div>
         </section>
 
+        <Ornament />
+
         {/* EVENTS SECTION: Party hall, event areas, party menu, WhatsApp enquiry */}
         <EventsSection />
 
@@ -632,7 +689,7 @@ export default function Home() {
           {/* Map */}
           <div className="map-block apple-card">
             <div className="map-info">
-              <span style={{ fontSize: "0.75rem", letterSpacing: "4px", color: "#b89b72", fontWeight: 600, textTransform: "uppercase" }}>Find Us</span>
+              <span style={{ fontSize: "0.75rem", letterSpacing: "4px", color: "#b89b72", fontWeight: 600, textTransform: "uppercase" }}><span className="chapter-n">05</span>Find Us</span>
               <h3 style={{ fontSize: "1.8rem", fontWeight: 300, color: "#f5f0e1", margin: "0.8rem 0 0.6rem", letterSpacing: "1px" }}>Aroohan Serenity Resort</h3>
               <p style={{ color: "rgba(245,240,225,0.65)", lineHeight: 1.7, margin: "0 0 1.4rem", fontSize: "0.92rem" }}>
                 Chandrapur Bagicha Road, Guwahati, Assam 781150. On the banks of the Brahmaputra, about 20 km from Guwahati and 30 minutes
@@ -761,7 +818,10 @@ export default function Home() {
             }}
           >
             <span>© {new Date().getFullYear()} Aroohan Serenity Resort. All Rights Reserved.</span>
-            <span>DESIGNED BY ANTIGRAVITY</span>
+            <span style={{ display: "flex", gap: "1.2rem" }}>
+              <a href="/rooms/hornbill" style={{ color: "inherit" }}>Rooms</a>
+              <a href="/policies" style={{ color: "inherit" }}>Policies &amp; privacy</a>
+            </span>
           </div>
         </footer>
       </main>
