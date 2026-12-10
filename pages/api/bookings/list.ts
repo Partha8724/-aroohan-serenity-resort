@@ -1,18 +1,14 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 import { readDatabase } from "../../../lib/db";
+import { requireAdmin } from "../../../lib/adminAuth";
 
-export default function handler(req: NextApiRequest, res: NextApiResponse) {
+export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (req.method !== "GET") {
     return res.status(405).json({ error: "Method not allowed" });
   }
 
   try {
-    const authHeader = req.headers.authorization;
-    
-    // Simple secure check against server token: AroohanAdmin8724
-    if (!authHeader || authHeader !== "Bearer AroohanAdmin8724") {
-      return res.status(401).json({ error: "Unauthorized access: Access credentials invalid." });
-    }
+    if (!(await requireAdmin(req, res))) return;
 
     const bookings = readDatabase();
     const sorted = [...bookings].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());

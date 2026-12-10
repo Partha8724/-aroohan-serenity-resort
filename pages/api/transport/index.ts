@@ -3,12 +3,15 @@ import { getTransportBookings, updateTransportBooking } from "../../../lib/enter
 import crypto from "crypto";
 import fs from "fs";
 import path from "path";
+import { requireAdmin } from "../../../lib/adminAuth";
 
-export default function handler(req: NextApiRequest, res: NextApiResponse) {
+export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   const dbPath = path.join(process.cwd(), "db_enterprise.json");
 
   try {
     if (req.method === "GET") {
+      // The transport list is for the admin only
+      if (!(await requireAdmin(req, res))) return;
       const bookings = getTransportBookings();
       return res.status(200).json({ success: true, bookings });
     }
@@ -44,10 +47,7 @@ export default function handler(req: NextApiRequest, res: NextApiResponse) {
       }
 
       if (action === "update_status") {
-        const authHeader = req.headers.authorization;
-        if (!authHeader || authHeader !== "Bearer AroohanAdmin8724") {
-          return res.status(401).json({ error: "Unauthorized access: admin verification error." });
-        }
+        if (!(await requireAdmin(req, res))) return;
 
         updateTransportBooking(transportId, status);
         return res.status(200).json({ success: true });

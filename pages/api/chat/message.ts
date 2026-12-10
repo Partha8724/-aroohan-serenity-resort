@@ -1,12 +1,12 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 import { getChats, addChatMessage } from "../../../lib/enterprise";
+import { requireAdmin, getAdminSession } from "../../../lib/adminAuth";
 
-export default function handler(req: NextApiRequest, res: NextApiResponse) {
+export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   try {
     if (req.method === "GET") {
       const { bookingId } = req.query;
-      const authHeader = req.headers.authorization;
-      const isAdmin = authHeader === "Bearer AroohanAdmin8724";
+      const isAdmin = !!(await getAdminSession(req, res));
 
       const allSessions = getChats();
 
@@ -38,10 +38,7 @@ export default function handler(req: NextApiRequest, res: NextApiResponse) {
 
       // If sender is admin, verify auth passcode
       if (sender === "admin") {
-        const authHeader = req.headers.authorization;
-        if (!authHeader || authHeader !== "Bearer AroohanAdmin8724") {
-          return res.status(401).json({ error: "Unauthorized access: admin key mismatch." });
-        }
+        if (!(await requireAdmin(req, res))) return;
       }
 
       const session = addChatMessage(bookingId, guestName, sender, message);

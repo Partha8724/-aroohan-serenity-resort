@@ -1,8 +1,11 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 import { readDatabase } from "../../../lib/db";
 import { sendNotification } from "../../../lib/enterprise";
+import { requireAdmin } from "../../../lib/adminAuth";
 
-export default function handler(req: NextApiRequest, res: NextApiResponse) {
+export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+  // Sending reminders to guests is for the admin only
+  if (!(await requireAdmin(req, res))) return;
   try {
     const db = readDatabase();
     const confirmedBookings = db.filter((b) => b.status === "CONFIRMED");
