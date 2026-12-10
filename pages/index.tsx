@@ -22,7 +22,6 @@ import { Ornament } from "../components/ui/Ornament";
 import { StickyReserve } from "../components/ui/StickyReserve";
 import { PhotoReveal } from "../components/ui/PhotoReveal";
 import { RiverDolphin } from "../components/ui/RiverDolphin";
-import { DayTimeline } from "../components/ui/DayTimeline";
 import { Magnetic } from "../components/ui/Magnetic";
 import { resort as RESORT } from "../lib/resort";
 import { ROOM_CATALOG as CATALOG, ROOM_AMENITIES as AMENITIES } from "../lib/roomCatalog";
@@ -442,7 +441,6 @@ export default function Home() {
             </div>
 
             {/* A suggested day, morning to night */}
-            <DayTimeline />
           </div>
         </section>
 
@@ -620,13 +618,18 @@ export default function Home() {
                         },
                         {
                           time: "Afternoon",
-                          title: "Kayaking, Fishing & Cycling",
-                          desc: "Paddle on the pond, try fishing (for staying guests), cycle around the grounds or go bird watching on the hillocks. Children have a playground and board games."
+                          title: "Cycling (room guests only)",
+                          desc: "Cycle around the grounds and the hillocks. Bicycles are for guests staying at the resort. Children have a playground and board games."
                         },
                         {
                           time: "Evening",
                           title: "Sunset & Barbecue",
                           desc: "Watch the sun go down over the Brahmaputra, then enjoy a barbecue made with produce from our own farms."
+                        },
+                        {
+                          time: "Night",
+                          title: "Bonfire Night (room guests only)",
+                          desc: "End the day around a bonfire under the stars. The bonfire is for guests staying at the resort."
                         },
                       ].map((item, idx) => (
                         <li
@@ -636,8 +639,8 @@ export default function Home() {
                             display: "flex",
                             flexDirection: "column",
                             gap: "0.3rem",
-                            borderBottom: idx !== 3 ? "1px solid rgba(245, 240, 225, 0.08)" : "none",
-                            paddingBottom: idx !== 3 ? "1.2rem" : "0",
+                            borderBottom: idx !== 4 ? "1px solid rgba(245, 240, 225, 0.08)" : "none",
+                            paddingBottom: idx !== 4 ? "1.2rem" : "0",
                             cursor: "pointer",
                           }}
                           className="rhythm-item"
