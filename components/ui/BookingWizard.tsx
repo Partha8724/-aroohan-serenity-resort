@@ -3,6 +3,7 @@ import gsap from "gsap";
 import { MagneticButton } from "./MagneticButton";
 import { ROOM_CATALOG, POLICY, inr, roomOptions, nightlyRate, maxGuestsFor } from "../../lib/roomCatalog";
 import { resort, waLink } from "../../lib/resort";
+import { AvailabilityCalendar } from "./AvailabilityCalendar";
 
 interface BookingWizardProps {
   isOpen: boolean;
@@ -65,8 +66,12 @@ export const BookingWizard: React.FC<BookingWizardProps> = ({
   const [roomType, setRoomType] = useState<string>(initialRoomType || ROOM_CATALOG[0].name);
   const [option, setOption] = useState<string>("");
 
-  const [availability, setAvailability] = useState<"Available" | "Limited Rooms" | "Sold Out" | "Checking">("Checking");
-  const [availableCount, setAvailableCount] = useState(0);
+  // Live room calendar: which nights each room is already taken (dates only, no guest details)
+  const [occupied, setOccupied] = useState<{ unitId: string; checkIn: string; checkOut: string }[] | null>(null);
+  const [liveBooking, setLiveBooking] = useState(true);
+  const [showCalendar, setShowCalendar] = useState(false);
+  const [holdUntil, setHoldUntil] = useState("");
+  const [honeypot, setHoneypot] = useState("");
 
   const [guestName, setGuestName] = useState("");
   const [guestEmail, setGuestEmail] = useState("");
@@ -117,12 +122,52 @@ export const BookingWizard: React.FC<BookingWizardProps> = ({
       : "";
   const guestError = rate === null ? `${activeOption} fits up to ${maxForOption} guests. Choose a bigger villa, or mention a second room in your request.` : "";
 
+  const loadAvailability = () =>
+    fetch(`/api/availability?from=${addDays(0)}&to=${addDays(400)}`, { cache: "no-store" })
+      .then((r) => r.json())
+      .then((d) => {
+        if (!d?.success) return;
+        setLiveBooking(!!d.live);
+        setOccupied(d.occupied || []);
+      })
+      .catch(() => setOccupied([]));
+
+  useEffect(() => {
+    if (!isOpen) return;
+    loadAvailability();
+    const t = setInterval(loadAvailability, 30000); // keep it fresh while the form is open
+    return () => clearInterval(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen]);
+
+  const unitIdOf = (name: string) => (room?.unitList || []).find((u: any) => u.name === name)?.id;
+  const takenNights = (name: string) => {
+    const id = unitIdOf(name);
+    const set = new Set<string>();
+    (occupied || []).forEach((o) => {
+      if (o.unitId !== id) return;
+      for (let d = o.checkIn; d < o.checkOut; d = new Date(Date.parse(d + "T00:00:00Z") + 86400000).toISOString().slice(0, 10)) set.add(d);
+    });
+    return set;
+  };
+  const unitFree = (name: string) => {
+    if (!occupied || dateError) return true;
+    const id = unitIdOf(name);
+    return !occupied.some((o) => o.unitId === id && o.checkIn < checkOut && o.checkOut > checkIn);
+  };
+  const freeOptions = options.filter(unitFree);
+  const chosenFree = unitFree(activeOption);
+  const availability: "Available" | "Limited Rooms" | "Sold Out" | "Checking" | "Chosen Taken" =
+    occupied === null ? "Checking" : freeOptions.length === 0 ? "Sold Out" : !chosenFree ? "Chosen Taken" : freeOptions.length === 1 ? "Limited Rooms" : "Available";
+
   // Reset when opened
   useEffect(() => {
     if (!isOpen) return;
     setStep(1);
     setErrorMsg("");
     setRequestId("");
+    setHoldUntil("");
+    setShowCalendar(false);
     setIsProcessing(false);
     setCheckIn(initialCheckIn || addDays(1));
     setCheckOut(initialCheckOut || addDays(2));
@@ -134,30 +179,6 @@ export const BookingWizard: React.FC<BookingWizardProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, initialRoomType, initialUnit, initialCheckIn, initialCheckOut]);
 
-  // Live availability (from bookings saved on this website)
-  useEffect(() => {
-    if (!isOpen || dateError) return;
-    let cancelled = false;
-    setAvailability("Checking");
-    fetch("/api/bookings/check", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ roomType, checkIn, checkOut }),
-    })
-      .then((r) => r.json())
-      .then((data) => {
-        if (cancelled) return;
-        if (data.success) {
-          setAvailability(data.status);
-          setAvailableCount(data.availableCount);
-        } else setAvailability("Available");
-      })
-      .catch(() => !cancelled && setAvailability("Available"));
-    return () => {
-      cancelled = true;
-    };
-  }, [checkIn, checkOut, roomType, isOpen, dateError]);
-
   const handleClose = () => {
     gsap.to(modalRef.current, { opacity: 0, duration: 0.3, onComplete: onClose });
   };
@@ -166,6 +187,7 @@ export const BookingWizard: React.FC<BookingWizardProps> = ({
     if (step === 1) {
       if (dateError || guestError) return setErrorMsg(dateError || guestError);
       if (availability === "Sold Out") return setErrorMsg(`${roomType} is fully booked on these dates. Try other dates or another room.`);
+      if (availability === "Chosen Taken") return setErrorMsg(`${activeOption} is not available on these dates. ${freeOptions[0]} is free. Choose it above, or pick other dates.`);
     }
     if (step === 2) {
       if (!guestName.trim() || !guestPhone.trim() || !guestEmail.trim()) return setErrorMsg("Please enter your name, mobile number and email.");
@@ -200,7 +222,7 @@ export const BookingWizard: React.FC<BookingWizardProps> = ({
       .filter(Boolean)
       .join("\n");
 
-  // Save the request on the website (if the server allows) and send it to the resort on WhatsApp.
+  // Hold the room on the website, then send the request to the resort on WhatsApp.
   const handleSendRequest = async () => {
     setIsProcessing(true);
     setErrorMsg("");
@@ -214,25 +236,39 @@ export const BookingWizard: React.FC<BookingWizardProps> = ({
           guestName: guestName.trim(),
           guestEmail: guestEmail.trim(),
           guestPhone: guestPhone.trim(),
-          guestIdentity: `${guestCity || "-"} | Option: ${activeOption} | Adults ${adults}, children ${children} | Notes: ${specialRequest || "None"}`,
+          guestCity: guestCity.trim(),
+          notes: specialRequest.trim(),
           roomType,
+          unit: activeOption,
           checkIn,
           checkOut,
-          guests,
-          totalPrice: total,
+          adults: Number(adults),
+          children: Number(children),
+          website: honeypot,
         }),
       });
       const data = await res.json().catch(() => ({}));
-      if (data?.booking?.id) ref = data.booking.id;
-      else if (data?.error && /fully booked/i.test(data.error)) {
+      if (data?.booking?.ref) {
+        ref = data.booking.ref;
+        setHoldUntil(data.booking.holdUntil || "");
+      } else if (res.status === 409) {
         win?.close();
         setIsProcessing(false);
-        setErrorMsg(`${roomType} has just been booked for these dates. Please choose other dates or another room.`);
+        loadAvailability();
+        setStep(1);
+        setErrorMsg(
+          `${activeOption} has just been taken for these dates.` +
+            (data.alternatives?.length ? ` ${data.alternatives.join(", ")} ${data.alternatives.length > 1 ? "are" : "is"} still free.` : " Please choose other dates.")
+        );
+        return;
+      } else if (res.status === 400 || res.status === 429) {
+        win?.close();
+        setIsProcessing(false);
+        setErrorMsg(data.error || "Please check your details.");
         return;
       }
-    } catch {
-      // The website could not save it; the WhatsApp message still reaches the resort.
-    }
+      // 503 (booking database not connected) or a network problem: the WhatsApp message still reaches the resort
+    } catch {}
     const url = waLink(whatsappText(ref));
     if (win) win.location.href = url;
     else window.location.href = url;
@@ -310,6 +346,26 @@ export const BookingWizard: React.FC<BookingWizardProps> = ({
               </label>
             </div>
 
+            <button
+              type="button"
+              onClick={() => setShowCalendar((v) => !v)}
+              style={{ background: "none", border: "none", color: GOLD, fontSize: "0.78rem", letterSpacing: "1px", cursor: "pointer", padding: 0, margin: "0 0 1rem", textDecoration: "underline", textUnderlineOffset: 4 }}
+            >
+              {showCalendar ? "Hide calendar" : `See available dates for ${activeOption}`}
+            </button>
+            {showCalendar && (
+              <AvailabilityCalendar
+                taken={takenNights(activeOption)}
+                checkIn={checkIn}
+                checkOut={checkOut}
+                today={today}
+                onChange={(a, b) => {
+                  setCheckIn(a);
+                  setCheckOut(b);
+                }}
+              />
+            )}
+
             <div className="wizard-grid-2col" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1.2rem", marginBottom: "1.2rem" }}>
               <label style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
                 <span style={labelStyle}>Room Type</span>
@@ -327,6 +383,7 @@ export const BookingWizard: React.FC<BookingWizardProps> = ({
                   {options.map((o) => (
                     <option key={o} value={o} style={{ background: "#111" }}>
                       {o}
+                      {!dateError && !unitFree(o) ? " (not available on these dates)" : ""}
                     </option>
                   ))}
                 </select>
@@ -361,13 +418,22 @@ export const BookingWizard: React.FC<BookingWizardProps> = ({
 
             {!dateError && (
               <div style={{ display: "flex", alignItems: "center", gap: "0.8rem", marginBottom: "1.4rem", padding: "0.55rem 1rem", background: "rgba(255,255,255,0.02)", borderRadius: 8, border: "1px solid rgba(255,255,255,0.05)", fontSize: "0.85rem" }}>
-                <span style={{ width: 10, height: 10, borderRadius: "50%", backgroundColor: availability === "Available" ? "#2f8f5b" : availability === "Limited Rooms" ? "#e1caa0" : availability === "Checking" ? "rgba(255,255,255,0.3)" : "#ff8a8a" }} />
+                <span style={{ width: 10, height: 10, borderRadius: "50%", backgroundColor: availability === "Available" ? "#2f8f5b" : availability === "Limited Rooms" ? "#e1caa0" : availability === "Chosen Taken" ? "#e1a05a" : availability === "Checking" ? "rgba(255,255,255,0.3)" : "#ff8a8a" }} />
                 <span>
                   {availability === "Checking"
                     ? "Checking availability…"
                     : availability === "Sold Out"
-                    ? "Fully booked on these dates"
-                    : `Available${availableCount ? ` (${availableCount} left)` : ""}. The resort confirms every booking.`}
+                    ? `All ${roomType} options are taken on these dates. Try other dates.`
+                    : availability === "Chosen Taken"
+                    ? (
+                      <>
+                        {activeOption} is taken on these dates.{" "}
+                        <button type="button" onClick={() => setOption(freeOptions[0])} style={{ background: "none", border: "none", color: GOLD, textDecoration: "underline", cursor: "pointer", padding: 0, font: "inherit" }}>
+                          Switch to {freeOptions[0]}
+                        </button>
+                      </>
+                    )
+                    : `${activeOption} is available${availability === "Limited Rooms" ? " (last one of this type)" : ""}.`}
                 </span>
               </div>
             )}
@@ -389,7 +455,7 @@ export const BookingWizard: React.FC<BookingWizardProps> = ({
 
             <div style={{ display: "flex", justifyContent: "flex-end" }}>
               <MagneticButton onClick={handleNext}>
-                <button className="button" style={{ padding: "0.9rem 2.5rem", borderRadius: 50, opacity: dateError || guestError || availability === "Sold Out" ? 0.5 : 1 }}>
+                <button className="button" style={{ padding: "0.9rem 2.5rem", borderRadius: 50, opacity: dateError || guestError || availability === "Sold Out" || availability === "Chosen Taken" ? 0.5 : 1 }}>
                   Next Step
                 </button>
               </MagneticButton>
@@ -401,6 +467,8 @@ export const BookingWizard: React.FC<BookingWizardProps> = ({
         {step === 2 && (
           <div>
             <h2 style={{ fontSize: "1.8rem", fontWeight: 300, margin: "0 0 1.4rem" }}>Guest Details</h2>
+            {/* Hidden from people; only spam bots fill it in */}
+            <input type="text" name="website" tabIndex={-1} autoComplete="off" value={honeypot} onChange={(e) => setHoneypot(e.target.value)} aria-hidden="true" style={{ position: "absolute", left: "-9999px", width: 1, height: 1, opacity: 0 }} />
             <div style={{ display: "flex", flexDirection: "column", gap: "1.1rem", marginBottom: "1.8rem" }}>
               <label style={{ display: "flex", flexDirection: "column", gap: "0.4rem" }}>
                 <span style={labelStyle}>Full Name *</span>
@@ -457,7 +525,10 @@ export const BookingWizard: React.FC<BookingWizardProps> = ({
               <Row k="50% advance to confirm" v={inr(advance)} />
             </div>
             <p style={{ fontSize: "0.8rem", color: "rgba(245,240,225,0.65)", lineHeight: 1.6, margin: "0 0 1.6rem" }}>
-              Your request goes to the resort on WhatsApp. They will confirm availability and send payment details for the advance. {POLICY.cancellation}
+              {liveBooking
+                ? "When you send, this room is held for you for a few hours while the resort confirms. Your request also opens in WhatsApp; the resort will confirm and send payment details for the advance. "
+                : "Your request goes to the resort on WhatsApp. They will confirm availability and send payment details for the advance. "}
+              {POLICY.cancellation}
             </p>
             <div style={{ display: "flex", justifyContent: "space-between", gap: "1rem", flexWrap: "wrap" }}>
               <button disabled={isProcessing} onClick={handleBack} style={{ background: "transparent", border: "1px solid rgba(245, 240, 225, 0.25)", borderRadius: 50, color: "rgba(245, 240, 225, 0.85)", padding: "0.9rem 2rem", fontSize: "0.8rem", cursor: "pointer" }}>
@@ -489,11 +560,19 @@ export const BookingWizard: React.FC<BookingWizardProps> = ({
             </div>
             <h2 style={{ fontSize: "1.9rem", fontWeight: 300, color: CREAM, margin: "0 0 0.6rem" }}>Booking Request Ready</h2>
             <p style={{ color: "rgba(245, 240, 225, 0.7)", fontSize: "0.9rem", maxWidth: 460, margin: "0 auto 1.6rem", lineHeight: 1.65 }}>
-              WhatsApp has opened with your booking details. Press <strong>Send</strong> there. The resort will confirm your room and share how to pay the {inr(advance)} advance.
+              {requestId && holdUntil ? (
+                <>
+                  {activeOption} is <strong>held for you until {new Date(holdUntil).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" })}</strong> (India time). WhatsApp has opened with your details: press <strong>Send</strong> there, and the resort will confirm and share how to pay the {inr(advance)} advance.
+                </>
+              ) : (
+                <>
+                  WhatsApp has opened with your booking details. Press <strong>Send</strong> there. The resort will confirm your room and share how to pay the {inr(advance)} advance.
+                </>
+              )}
             </p>
             {requestId && (
               <p style={{ fontSize: "0.85rem", margin: "0 0 1.4rem" }}>
-                Request ID: <strong style={{ color: GOLD }}>{requestId}</strong>
+                Booking reference: <strong style={{ color: GOLD }}>{requestId}</strong>
               </p>
             )}
             <div style={{ display: "flex", flexDirection: "column", gap: "0.8rem", maxWidth: 320, margin: "0 auto" }}>

@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, FormEvent } from "react";
+import { logEnquiry } from "./EnquiryTracker";
 import gsap from "gsap";
 import { GSAPSection } from "../animations/GSAPSection";
 import { resort, waLink } from "../../lib/resort";
@@ -56,6 +57,19 @@ export const EventsSection = () => {
     ]
       .filter(Boolean)
       .join("\n");
+    // Save the full enquiry for the admin panel, then open WhatsApp
+    const guestsN = Number(f.get("guests"));
+    logEnquiry({
+      kind: "event",
+      name: f.get("name"),
+      phone: f.get("phone"),
+      subject: `${f.get("type")} at ${f.get("venue")}`,
+      eventDate: f.get("date") || undefined,
+      guests: guestsN > 0 ? guestsN : undefined,
+      details: f.get("message") || "",
+      website: f.get("website") || "",
+      page: "events-form",
+    });
     window.open(waLink(text), "_blank", "noopener");
   };
 
@@ -222,6 +236,7 @@ export const EventsSection = () => {
                     <span>Anything else</span>
                     <textarea name="message" rows={3} placeholder="Decoration, food preferences, rooms for family…" />
                   </label>
+                  <input type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" style={{ position: "absolute", left: "-9999px", width: 1, height: 1, opacity: 0 }} />
                   <button type="submit" className="btn-gold span-2">
                     Send enquiry on WhatsApp
                   </button>

@@ -1,8 +1,10 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 import { readDatabase, writeDatabase } from "../../../lib/db";
+import { findGuestStay } from "../../../lib/booking/guestStay";
+import { getStore } from "../../../lib/booking/store";
 import { sendNotification } from "../../../lib/enterprise";
 
-export default function handler(req: NextApiRequest, res: NextApiResponse) {
+export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (req.method !== "POST") {
     return res.status(405).json({ error: "Method not allowed" });
   }
@@ -12,6 +14,16 @@ export default function handler(req: NextApiRequest, res: NextApiResponse) {
 
     if (!bookingId || !email) {
       return res.status(400).json({ error: "Missing booking ID reference or email address." });
+    }
+
+    // Bookings made with the new booking system: cancelling frees the room straight away
+    const live = await findGuestStay(String(bookingId), String(email));
+    if (live) {
+      if (live.stay.status === "CANCELLED" || live.stay.status === "EXPIRED") return res.status(400).json({ error: "This booking has already been cancelled." });
+      const store = getStore();
+      await store.updateStay(live.stay.ref, { status: "CANCELLED" });
+      await store.log("guest", "STAY_CANCEL_BY_GUEST", `${live.stay.ref} ${live.stay.unitName}`);
+      return res.status(200).json({ success: true, message: `Booking ${live.stay.ref} has been cancelled. The resort will contact you about any refund.` });
     }
 
     const db = readDatabase();

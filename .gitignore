@@ -32,3 +32,6 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 powershell.cmd
+
+# Local booking data used for testing (the live site uses the database)
+.data/

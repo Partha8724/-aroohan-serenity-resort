@@ -5,6 +5,7 @@ import { signIn, signOut } from "next-auth/react";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "../lib/authOptions";
 import { isAdminEmail } from "../lib/adminEmails";
+import { CalendarPanel, RequestsPanel, EnquiriesPanel, ReportsPanel, useLive } from "../components/admin/ResortDesk";
 import { CustomCursor } from "../components/ui/CustomCursor";
 
 interface Booking {
@@ -119,7 +120,8 @@ export default function AdminDashboard({ adminEmail, authError }: { adminEmail: 
   const [isAdmin, setIsAdmin] = useState(!!adminEmail);
   // Admin requests are authorised by the Google sign-in cookie; this value is only a placeholder
   const [adminKey, setAdminKey] = useState(adminEmail ? "session" : "");
-  const [activeTab, setActiveTab] = useState("pms");
+  const [activeTab, setActiveTab] = useState("calendar");
+  const live = useLive(!!adminEmail);
 
   // Subsystems States
   const [bookings, setBookings] = useState<Booking[]>([]);
@@ -797,10 +799,44 @@ export default function AdminDashboard({ adminEmail, authError }: { adminEmail: 
                 <h3 style={{ fontSize: "1.4rem", fontWeight: 300, margin: "5px 0 0 0", color: "#f5f0e1" }}>Aroohan</h3>
               </div>
 
+              <span style={{ fontSize: "0.6rem", color: "rgba(245,240,225,0.4)", letterSpacing: "2px", textTransform: "uppercase", padding: "0 1.2rem" }}>Resort desk</span>
+              {[
+                { id: "calendar", label: "Room Calendar", badge: 0 },
+                { id: "requests", label: "Booking Requests", badge: live.pendingHolds },
+                { id: "enquiries", label: "Enquiries", badge: live.newEnquiries },
+                { id: "reports", label: "Reports", badge: 0 },
+              ].map((tab) => (
+                <button
+                  key={tab.id}
+                  onClick={() => setActiveTab(tab.id)}
+                  style={{
+                    background: activeTab === tab.id ? "rgba(184, 155, 114, 0.15)" : "transparent",
+                    border: "none",
+                    borderRadius: "8px",
+                    color: activeTab === tab.id ? "#b89b72" : "rgba(245,240,225,0.85)",
+                    padding: "0.85rem 1.2rem",
+                    textAlign: "left",
+                    cursor: "pointer",
+                    fontSize: "0.86rem",
+                    fontWeight: activeTab === tab.id ? 600 : 500,
+                    letterSpacing: "1px",
+                    transition: "all 0.3s ease",
+                    borderLeft: activeTab === tab.id ? "3px solid #b89b72" : "3px solid transparent",
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                  }}
+                >
+                  {tab.label}
+                  {tab.badge > 0 && (
+                    <span style={{ background: "#b89b72", color: "#111", borderRadius: 20, fontSize: "0.68rem", fontWeight: 700, padding: "1px 8px" }}>{tab.badge}</span>
+                  )}
+                </button>
+              ))}
+              <span style={{ fontSize: "0.6rem", color: "rgba(245,240,225,0.4)", letterSpacing: "2px", textTransform: "uppercase", padding: "1.4rem 1.2rem 0" }}>More tools</span>
               {[
                 { id: "pms", label: "Cottages & PMS" },
                 { id: "rooms", label: "Manage Rooms" },
-                { id: "bookings", label: "Reservations" },
                 { id: "restaurant", label: "Dining & Wellness" },
                 { id: "concierge", label: "Digital Concierge" },
                 { id: "reviews", label: "Review Moderation" },
@@ -809,7 +845,6 @@ export default function AdminDashboard({ adminEmail, authError }: { adminEmail: 
                 { id: "channels", label: "Channel Manager" },
                 { id: "coupons", label: "Manage Coupons" },
                 { id: "crm", label: "CRM & Guests" },
-                { id: "analytics", label: "Reports & Analytics" },
                 { id: "security", label: "System Security" },
               ].map((tab) => (
                 <button
@@ -856,6 +891,10 @@ export default function AdminDashboard({ adminEmail, authError }: { adminEmail: 
 
             {/* Subsystem Panels Rendering Area */}
             <section style={{ minWidth: 0 }}>
+              {activeTab === "calendar" && <CalendarPanel version={live.version} mode={live.mode} />}
+              {activeTab === "requests" && <RequestsPanel version={live.version} mode={live.mode} />}
+              {activeTab === "enquiries" && <EnquiriesPanel version={live.version} mode={live.mode} />}
+              {activeTab === "reports" && <ReportsPanel version={live.version} mode={live.mode} />}
               
               {/* TAB: Manage Rooms */}
               {activeTab === "rooms" && (

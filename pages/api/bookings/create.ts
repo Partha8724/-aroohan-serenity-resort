@@ -1,149 +1,120 @@
 import type { NextApiRequest, NextApiResponse } from "next";
-import { readDatabase, writeDatabase, Booking } from "../../../lib/db";
-import crypto from "crypto";
+import { getStore, ConflictError, StoreUnavailableError } from "../../../lib/booking/store";
+import { UNITS, unitById, unitByName, unitRate, unitMaxGuests, isIsoDate, todayIST, addDaysISO, nightsBetween, overlapNights } from "../../../lib/booking/units";
+import { tooMany, clean, cleanText, cleanPhone, cleanEmail, holdHours } from "../../../lib/booking/guard";
 
-export default function handler(req: NextApiRequest, res: NextApiResponse) {
-  if (req.method !== "POST") {
-    return res.status(405).json({ error: "Method not allowed" });
-  }
+const readable = (iso: string, year = false) =>
+  new Date(iso + "T00:00:00Z").toLocaleDateString("en-IN", { day: "numeric", month: "short", ...(year ? { year: "numeric" } : {}), timeZone: "UTC" });
 
+// A guest's booking request from the website.
+// The room is HELD for a few hours (HOLD_HOURS, default 3) so nobody else can take it.
+// The resort confirms it in the admin panel; if not confirmed in time, the hold ends and the room is free again.
+export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+  if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
+  if (tooMany(req, "create", Number(process.env.BOOKING_RATE_LIMIT || 20), 60 * 60 * 1000)) return res.status(429).json({ error: "Too many requests. Please message us on WhatsApp instead." });
+
+  const b = req.body || {};
+  if (b.website) return res.status(400).json({ error: "Request rejected." }); // hidden field that only bots fill in
+
+  const guestName = clean(b.guestName, 80);
+  const guestPhone = cleanPhone(b.guestPhone);
+  const guestEmail = cleanEmail(b.guestEmail);
+  const guestCity = clean(b.guestCity, 80);
+  const notes = cleanText(b.notes ?? b.specialRequest, 1000);
+  const checkIn = b.checkIn;
+  const checkOut = b.checkOut;
+  const adults = Math.max(1, Math.min(12, Number(b.adults ?? b.guests ?? 2) || 2));
+  const children = Math.max(0, Math.min(6, Number(b.children ?? 0) || 0));
+  const guests = adults + children;
+
+  if (!guestName || guestName.length < 2) return res.status(400).json({ error: "Please enter your name." });
+  if (!guestPhone) return res.status(400).json({ error: "Please enter a valid mobile number." });
+  if (b.guestEmail && !guestEmail) return res.status(400).json({ error: "Please check your email address." });
+  if (!isIsoDate(checkIn) || !isIsoDate(checkOut)) return res.status(400).json({ error: "Please choose your dates." });
+  const today = todayIST();
+  const nights = nightsBetween(checkIn, checkOut);
+  if (checkIn < today) return res.status(400).json({ error: "Check-in date is in the past." });
+  if (nights < 1) return res.status(400).json({ error: "Check-out must be after check-in." });
+  if (nights > 30) return res.status(400).json({ error: "For stays longer than 30 nights, please message us on WhatsApp." });
+  if (checkIn > addDaysISO(today, 400)) return res.status(400).json({ error: "We take bookings up to about a year ahead." });
+
+  const store = getStore();
   try {
-    const { guestName, guestEmail, guestPhone, guestIdentity, roomType, checkIn, checkOut, guests, totalPrice } = req.body;
+    // Which room: the one the guest chose, or the first free one of the chosen type
+    let unit = unitById(String(b.unitId || "")) || unitByName(String(b.unit || b.option || ""));
+    const sameType = (t: string) => UNITS.filter((u) => u.roomType === t);
+    const occ = await store.occupancy(checkIn, checkOut);
+    const isFree = (id: string) => !occ.some((o) => o.unitId === id && overlapNights(o.checkIn, o.checkOut, checkIn, checkOut) > 0);
+    if (!unit && b.roomType) unit = sameType(String(b.roomType)).find((u) => isFree(u.id) && unitRate(u, guests) !== null);
+    if (!unit) return res.status(400).json({ error: "Please choose a room." });
 
-    // Validation
-    if (!guestName || !guestEmail || !guestPhone || !roomType || !checkIn || !checkOut || !guests || !totalPrice) {
-      return res.status(400).json({ error: "Missing required fields" });
+    const rate = unitRate(unit, guests);
+    if (rate === null) return res.status(400).json({ error: `${unit.name} fits up to ${unitMaxGuests(unit)} guests.` });
+
+    if ((await store.activeHoldsForPhone(guestPhone)) >= 3) {
+      return res.status(429).json({ error: "You already have requests waiting for confirmation. We will contact you shortly." });
     }
 
-    const db = readDatabase();
-    const start = new Date(checkIn);
-    const end = new Date(checkOut);
-
-    // 1. Prevent duplicate reservation
-    const duplicate = db.find(
-      (b) =>
-        b.guestEmail.toLowerCase() === guestEmail.toLowerCase() &&
-        b.roomType === roomType &&
-        b.checkIn === checkIn &&
-        b.checkOut === checkOut &&
-        b.status !== "CANCELLED"
-    );
-
-    if (duplicate) {
-      return res.status(400).json({
-        error: `Duplicate Reservation: An active booking already exists for ${guestEmail} with the same room type and dates. Reference ID: ${duplicate.id}`,
-      });
-    }
-
-    // 2. Prevent Double Booking / Overbooking
-    // Get capacity from database
-    const { getRooms } = require("../../../lib/enterprise");
-    const rooms = getRooms();
-    const matchedRoom = rooms.find((r: any) => r.name === roomType);
-    const maxCapacity = matchedRoom ? matchedRoom.availableCount : 3;
-
-    const overlappingCount = db.filter((b) => {
-      if (b.roomType !== roomType) return false;
-      if (b.status === "CANCELLED") return false;
-
-      const bStart = new Date(b.checkIn);
-      const bEnd = new Date(b.checkOut);
-
-      return start < bEnd && end > bStart;
-    }).length;
-
-    if (overlappingCount >= maxCapacity) {
-      return res.status(400).json({
-        error: `Overbooking Prevention: The requested room type (${roomType}) is fully booked during the selected stay dates.`,
-      });
-    }
-
-    // Generate custom premium booking ID (Aroohan format: BK-8724-[RANDOM])
-    const randomSuffix = crypto.randomBytes(2).toString("hex").toUpperCase();
-    const bookingId = `BK-8724-${randomSuffix}`;
-
-    const newBooking: Booking = {
-      id: bookingId,
-      guestName,
-      guestEmail,
-      guestPhone,
-      guestIdentity: guestIdentity || "Not Provided",
-      roomType,
+    const total = rate * nights;
+    const holdUntil = new Date(Date.now() + holdHours() * 3600 * 1000).toISOString();
+    const stay = await store.createStay({
+      unitId: unit.id,
+      unitName: unit.name,
+      roomType: unit.roomType,
       checkIn,
       checkOut,
-      guests: Number(guests),
-      totalPrice: Number(totalPrice),
-      status: "PENDING",
-      createdAt: new Date().toISOString(),
-    };
+      status: "HOLD",
+      source: "website",
+      guestName,
+      guestPhone,
+      guestEmail,
+      guestCity,
+      adults,
+      children,
+      guests,
+      nightlyRate: rate,
+      total,
+      notes,
+      holdUntil,
+    });
 
-    db.push(newBooking);
-    writeDatabase(db);
-
-    // Populate enterprise database tables
-    try {
-      const { getGuests, createGuest, createPayment } = require("../../../lib/enterprise");
-      const guestsList = getGuests();
-      let matchedGuest = guestsList.find((g: any) => g.email.toLowerCase() === guestEmail.toLowerCase());
-      if (!matchedGuest) {
-        matchedGuest = createGuest({
-          name: guestName,
-          email: guestEmail,
-          phone: guestPhone,
-          identityDoc: guestIdentity || "Not Provided",
-          loyaltyPoints: 0,
-          vipStatus: "STANDARD",
-          preferences: []
-        });
-      }
-
-      // Add payment record
-      createPayment({
-        bookingId: bookingId,
-        amount: Number(totalPrice),
-        gateway: "Razorpay",
-        gatewayTransactionId: `pay_pending_${randomSuffix}`,
-        status: "PENDING"
-      });
-
-      // Add to enterprise bookings key
-      const { readEnterpriseDb, writeEnterpriseDb } = require("../../../lib/enterprise");
-      const entDb = readEnterpriseDb();
-      entDb.bookings = entDb.bookings || [];
-      entDb.bookings.push({
-        id: bookingId,
-        guestName,
-        guestEmail,
-        guestPhone,
-        guestIdentity: guestIdentity || "Not Provided",
-        roomType,
-        checkIn,
-        checkOut,
-        guests: Number(guests),
-        totalPrice: Number(totalPrice),
-        status: "PENDING",
-        createdAt: new Date().toISOString()
-      });
-      writeEnterpriseDb(entDb);
-    } catch (e) {
-      console.error("Failed to populate enterprise tables:", e);
-    }
-
-    // CSRF Protection token generation to validate subsequent payment checks
-    const csrfToken = crypto.randomBytes(16).toString("hex");
+    await store
+      .createEnquiry({
+        kind: "room",
+        name: guestName,
+        phone: guestPhone,
+        email: guestEmail,
+        subject: `${unit.name}, ${readable(checkIn)} to ${readable(checkOut, true)} (${nights} night${nights > 1 ? "s" : ""})`,
+        details: [`${adults} adult(s), ${children} child(ren)`, guestCity ? `City: ${guestCity}` : "", notes ? `Notes: ${notes}` : ""].filter(Boolean).join("\n"),
+        eventDate: checkIn,
+        guests,
+        stayRef: stay.ref,
+        page: "booking",
+      })
+      .catch(() => null);
+    await store.log("guest", "HOLD_CREATED", `${stay.ref} ${unit.name} ${checkIn}..${checkOut}`);
 
     return res.status(200).json({
       success: true,
-      booking: newBooking,
-      csrfToken,
-      paymentPayload: {
-        orderId: `ORD-${crypto.randomBytes(3).toString("hex").toUpperCase()}`,
-        currency: "USD",
-        amount: Number(totalPrice),
-      }
+      booking: { id: stay.ref, ref: stay.ref, unit: unit.name, roomType: unit.roomType, checkIn, checkOut, nights, total, holdUntil },
     });
-  } catch (error) {
-    console.error("Booking Create error:", error);
-    return res.status(500).json({ error: "Internal server error" });
+  } catch (e: any) {
+    if (e instanceof ConflictError) {
+      // Suggest other free rooms of the same type
+      const unit = unitById(String(b.unitId || "")) || unitByName(String(b.unit || b.option || ""));
+      let alternatives: string[] = [];
+      try {
+        const occ = await store.occupancy(checkIn, checkOut);
+        alternatives = UNITS.filter((u) => (!unit || u.roomType === unit.roomType) && u.id !== unit?.id && unitRate(u, guests) !== null)
+          .filter((u) => !occ.some((o) => o.unitId === u.id && overlapNights(o.checkIn, o.checkOut, checkIn, checkOut) > 0))
+          .map((u) => u.name);
+      } catch {}
+      return res.status(409).json({ error: `${unit?.name || "This room"} is not available on these dates.`, fullyBooked: true, alternatives });
+    }
+    if (e instanceof StoreUnavailableError) {
+      return res.status(503).json({ error: "Online booking is not connected yet. Your request will be sent on WhatsApp.", offline: true });
+    }
+    console.error("create booking", e);
+    return res.status(500).json({ error: "Something went wrong. Please message us on WhatsApp." });
   }
 }
