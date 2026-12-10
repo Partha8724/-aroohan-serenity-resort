@@ -3,7 +3,7 @@ import { useState, useRef, useEffect, Suspense } from "react";
 import { createPortal } from "react-dom";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
-import { Text, Image as DreiImage, ContactShadows } from "@react-three/drei";
+import { Text, Image as DreiImage, ContactShadows, RoundedBox, Environment, Lightformer } from "@react-three/drei";
 import gsap from "gsap";
 import { ROOM_CATALOG, POLICY, inr, roomOptions } from "../../lib/roomCatalog";
 import { waLink } from "../../lib/resort";
@@ -25,7 +25,7 @@ interface CardProps {
   total: number;
   spacing: number;
   radius: number;
-  scroll: React.MutableRefObject<{ swing: number; progress: number; desktop: boolean; reduced: boolean; enter: number[] }>;
+  scroll: React.MutableRefObject<{ swing: number; progress: number; desktop: boolean; reduced: boolean; enter: number[]; px: number; py: number }>;
   onClick: () => void;
 }
 
@@ -43,6 +43,7 @@ const RoomCard: React.FC<CardProps> = ({ room, index, focus, total, spacing, rad
   // When a card moves from one end of the ring to the other, it jumps round the back
   // and fades in, instead of sweeping across the front of the others
   const prevOffset = useRef(offset);
+  const lean = useRef({ x: 0, y: 0 });
   const wrapFade = useRef(1);
 
   // Smoothed, per-card copy of the scroll position in the section
@@ -65,9 +66,12 @@ const RoomCard: React.FC<CardProps> = ({ room, index, focus, total, spacing, rad
         return;
       }
       const m = obj.material;
-      m.transparent = o < 0.999;
-      m.opacity = o;
-      if (m.uniforms && m.uniforms.opacity) m.uniforms.opacity.value = o;
+      // Each part keeps its own see-through level (e.g. the faint glass sheen) and fades from there
+      if (m.userData.baseOpacity === undefined) m.userData.baseOpacity = typeof m.opacity === "number" ? m.opacity : 1;
+      const base = m.userData.baseOpacity;
+      m.transparent = base < 0.999 || o < 0.999;
+      m.opacity = base * o;
+      if (m.uniforms && m.uniforms.opacity) m.uniforms.opacity.value = base * o;
     });
   };
 
@@ -128,8 +132,13 @@ const RoomCard: React.FC<CardProps> = ({ room, index, focus, total, spacing, rad
     g.position.z = radius * Math.cos(a) - radius + depthZ + (isFocused && hovered ? 0.25 : 0);
     // gentle float, plus a ripple that runs down the chain while scrolling
     g.position.y = Math.sin(t * 1.1 + index) * 0.09 - swing.current * 0.5 * (1 + order * 0.4) + liftY;
-    g.rotation.x = tiltX + Math.sin(t * 0.8 + index) * 0.015;
-    g.rotation.y = a * 0.9 + swingY + (hovered && isFocused ? 0.1 : 0);
+    // Desktop: the front card leans gently toward the mouse, like a card held in the hand
+    const wantX = isFocused && sc.desktop && !sc.reduced ? -sc.py * 0.12 : 0;
+    const wantY = isFocused && sc.desktop && !sc.reduced ? sc.px * 0.18 : 0;
+    lean.current.x = THREE.MathUtils.lerp(lean.current.x, wantX, 0.06);
+    lean.current.y = THREE.MathUtils.lerp(lean.current.y, wantY, 0.06);
+    g.rotation.x = tiltX + Math.sin(t * 0.8 + index) * 0.015 + lean.current.x;
+    g.rotation.y = a * 0.9 + swingY + lean.current.y;
     g.rotation.z = -swing.current * 0.25;
     const s = (hovered ? 1.04 : 1) * grow;
     g.scale.lerp(new THREE.Vector3(s, s, s), 0.08);
@@ -156,14 +165,23 @@ const RoomCard: React.FC<CardProps> = ({ room, index, focus, total, spacing, rad
         onClick();
       }}
     >
-      {/* thin gold frame: a slightly larger gold panel just behind the card */}
-      <mesh position={[0, 0, -0.012]}>
-        <boxGeometry args={[2.37, 3.37, 0.06]} />
-        <meshStandardMaterial color={GOLD} roughness={0.28} metalness={0.95} />
+      {/* polished gold frame: a slightly larger rounded gold panel just behind the card */}
+      <RoundedBox args={[2.38, 3.38, 0.05]} radius={0.09} smoothness={4} position={[0, 0, -0.014]}>
+        <meshPhysicalMaterial color="#c9a46a" metalness={1} roughness={0.2} clearcoat={0.6} clearcoatRoughness={0.15} envMapIntensity={1.4} />
+      </RoundedBox>
+      {/* the card itself: deep lacquer with a clear top coat */}
+      <RoundedBox args={[2.3, 3.3, 0.09]} radius={0.07} smoothness={4}>
+        <meshPhysicalMaterial color={room.color || "#0b3d2e"} metalness={0.35} roughness={0.42} clearcoat={1} clearcoatRoughness={0.12} envMapIntensity={0.9} />
+      </RoundedBox>
+      {/* gold hairline around the photo */}
+      <mesh position={[0, 0.8, 0.047]}>
+        <planeGeometry args={[2.15, 1.5]} />
+        <meshStandardMaterial color="#c9a46a" metalness={1} roughness={0.25} />
       </mesh>
-      <mesh>
-        <boxGeometry args={[2.3, 3.3, 0.08]} />
-        <meshStandardMaterial color={room.color || "#0b3d2e"} roughness={0.25} metalness={0.65} />
+      {/* glass sheen over the card face: catches the studio light as the card turns */}
+      <mesh position={[0, 0, 0.0535]} renderOrder={2}>
+        <planeGeometry args={[2.24, 3.24]} />
+        <meshPhysicalMaterial color="#ffffff" transparent opacity={0.06} metalness={0} roughness={0.04} clearcoat={1} clearcoatRoughness={0} envMapIntensity={2.2} depthWrite={false} />
       </mesh>
 
       {room.images?.[0] && (
@@ -205,7 +223,7 @@ const Carousel = ({ rooms, focus, setFocus, onOpen, indicatorRef }) => {
   const radius = phone ? 3.4 : 4.6;
 
   // Page scroll swings the ring round; it springs back to the front card when scrolling stops
-  const scroll = useRef({ swing: 0, last: 0, ready: false, progress: 0, desktop: !phone, reduced: false, enter: [] as number[] });
+  const scroll = useRef({ swing: 0, last: 0, ready: false, progress: 0, desktop: !phone, reduced: false, enter: [] as number[], px: 0, py: 0 });
   scroll.current.desktop = !phone;
   const reduced = useRef(false);
   useEffect(() => {
@@ -243,6 +261,8 @@ const Carousel = ({ rooms, focus, setFocus, onOpen, indicatorRef }) => {
       const cue = ind.querySelector(".csi-cue") as HTMLElement | null;
       if (cue) cue.style.opacity = segs.length && revealed >= segs.length - 0.02 ? "0.45" : "1";
     }
+    sc.px = state.pointer.x;
+    sc.py = state.pointer.y;
     if (!phone && !reduced.current) {
       // Desktop: the view leans gently toward the mouse and follows the scroll
       camera.position.x = THREE.MathUtils.lerp(camera.position.x, state.pointer.x * 0.45, 0.04);
@@ -276,6 +296,14 @@ const Carousel = ({ rooms, focus, setFocus, onOpen, indicatorRef }) => {
   return (
     <>
       <pointLight ref={sweep} position={[0, 1.6, 2.6]} intensity={1.6} distance={9} decay={1.6} color="#ffd9a3" />
+      {/* Soft studio lighting for reflections on the gold frames and lacquer (built in, nothing to download) */}
+      <Environment resolution={phone ? 128 : 256} frames={1} background={false}>
+        <Lightformer form="rect" intensity={2.4} color="#fff1dc" position={[0, 3.2, 4]} rotation-x={Math.PI / 3} scale={[9, 2.2, 1]} />
+        <Lightformer form="rect" intensity={1.3} color="#ffd3a0" position={[-5, 0.5, 2]} rotation-y={Math.PI / 2} scale={[6, 3, 1]} />
+        <Lightformer form="rect" intensity={0.9} color="#d6e2ff" position={[5, 0.5, 2]} rotation-y={-Math.PI / 2} scale={[6, 3, 1]} />
+        <Lightformer form="ring" intensity={1.6} color="#ffe2b8" position={[0, 0.3, 6]} scale={2.5} />
+        <Lightformer form="rect" intensity={0.5} color="#b89b72" position={[0, -3, 1]} rotation-x={-Math.PI / 2} scale={[10, 3, 1]} />
+      </Environment>
       {!phone && (
         <ContactShadows position={[0, -2.15, -0.6]} scale={12} opacity={0.42} blur={2.8} far={4} resolution={256} color="#000000" />
       )}
@@ -491,6 +519,9 @@ const RoomDetailsModal: React.FC<TourProps> = ({ room, onClose, onBookNow }) => 
             rel="noopener"
           >
             WhatsApp
+          </a>
+          <a className="bar-wa" href={`/rooms/${room.id}`}>
+            Room page
           </a>
           <button className="bar-book" onClick={() => book()}>
             Book Now
@@ -1007,7 +1038,7 @@ export const RoomExplorer = ({ onBookNow }: { onBookNow?: (roomType: string, uni
       >
         {isMounted ? (
           <Canvas camera={{ position: [0, 0, 5.6], fov: 55 }} dpr={typeof window !== "undefined" && window.innerWidth < 768 ? 1 : [1, 2]}>
-            <ambientLight intensity={0.5} />
+            <ambientLight intensity={0.32} />
             <directionalLight position={[5, 5, 5]} intensity={1} color={CREAM} />
             <pointLight position={[-5, 5, -5]} intensity={0.5} color={GOLD} />
             <Carousel rooms={roomsList} focus={focus} setFocus={setFocus} onOpen={setActiveRoom} indicatorRef={indicatorRef} />
@@ -1201,7 +1232,10 @@ export const RoomExplorer = ({ onBookNow }: { onBookNow?: (roomType: string, uni
                   <div>
                     <h4 style={{ color: CREAM, fontFamily: "var(--font-display)", fontSize: "1.65rem", fontWeight: 500, letterSpacing: "0.02em", margin: 0 }}>{room.name}</h4>
                     <span style={{ display: "block", marginTop: "0.25rem", fontSize: "0.7rem", letterSpacing: "2px", textTransform: "uppercase", color: "rgba(245,240,225,0.5)" }}>
-                      From {inr(room.price)} a night
+                      From {inr(room.price)} a night ·{" "}
+                      <a href={`/rooms/${room.id}`} style={{ color: GOLD, textDecoration: "none" }}>
+                        Room page →
+                      </a>
                     </span>
                     <p style={{ color: "rgba(245, 240, 225, 0.6)", fontSize: "0.85rem", lineHeight: 1.6, margin: "0.6rem 0 1rem" }}>{room.desc}</p>
 
