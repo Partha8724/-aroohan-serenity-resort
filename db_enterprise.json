@@ -382,16 +382,25 @@
               "guests": 3,
               "price": 11800
             }
+          ],
+          "images": [
+            "/img/rooms/dream/dream-d-bedroom-loft.jpg",
+            "/img/rooms/dream/dream-d-bedroom.jpg",
+            "/img/rooms/dream/dream-d-sitting-area.jpg",
+            "/img/rooms/dream/dream-d-bathtub.jpg",
+            "/img/rooms/dream/dream-d-aerial.jpg",
+            "/img/rooms/dream/dream-d-exterior.jpg"
           ]
         }
       ],
       "images": [
-        "/img/rooms/pool.jpg",
-        "/img/rooms/resort-aerial.jpg",
-        "/img/cliff-villas.jpg",
-        "/img/river-sunset.jpg"
+        "/img/rooms/dream/dream-d-bedroom-loft.jpg",
+        "/img/rooms/dream/dream-d-bedroom.jpg",
+        "/img/rooms/dream/dream-d-sitting-area.jpg",
+        "/img/rooms/dream/dream-d-bathtub.jpg",
+        "/img/rooms/dream/dream-d-aerial.jpg",
+        "/img/rooms/dream/dream-d-exterior.jpg"
       ],
-      "imagesAreGeneral": true,
       "color": "#1a3644",
       "theme": "#e1caa0",
       "units": [
@@ -591,16 +600,23 @@
               "guests": 3,
               "price": 7350
             }
+          ],
+          "images": [
+            "/img/rooms/meadow/meadow-f-bedroom.jpg",
+            "/img/rooms/meadow/meadow-f-bedroom-window.jpg",
+            "/img/rooms/meadow/meadow-f-exterior.jpg",
+            "/img/rooms/meadow/meadow-f-exterior-side.jpg",
+            "/img/rooms/meadow/meadow-f-bathroom.jpg"
           ]
         }
       ],
       "images": [
-        "/img/rooms/resort-aerial.jpg",
-        "/img/rooms/pool.jpg",
-        "/img/pond-boat.jpg",
-        "/img/kayaking.jpg"
+        "/img/rooms/meadow/meadow-f-bedroom.jpg",
+        "/img/rooms/meadow/meadow-f-bedroom-window.jpg",
+        "/img/rooms/meadow/meadow-f-exterior.jpg",
+        "/img/rooms/meadow/meadow-f-exterior-side.jpg",
+        "/img/rooms/meadow/meadow-f-bathroom.jpg"
       ],
-      "imagesAreGeneral": true,
       "color": "#3b3320",
       "theme": "#d8b25e",
       "units": [
