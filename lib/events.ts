@@ -38,20 +38,20 @@ export const PARTY_HALL = {
 
 export const EVENT_AREAS = [
   {
+    name: "Reception Lawn",
+    text: "An open lawn under the teak trees, with fairy lights and canopies, for receptions, sangeet nights and large parties.",
+    image: "/img/events/reception-lawn.jpg",
+  },
+  {
     name: "Riverside Lawn",
-    text: "An open lawn among the teak trees by the Brahmaputra, for weddings, receptions and large celebrations.",
+    text: "A green lawn on the bank of the Brahmaputra, beside the A-frame villa, for wedding mandaps and ceremonies with a river view.",
     image: "/img/events/mandap-lawn.jpg",
   },
   {
-    name: "Arowana",
-    text: "Our 150-seat restaurant on a reclaimed ship, with indoor and outdoor seating. Ideal for parties and dinners.",
-    image: "/img/restaurant/arowana-ship.jpg",
-  },
-  {
-    name: "The Mongolian Yurt",
-    text: "A distinctive yurt for intimate events, ceremonies and private gatherings.",
+    name: "Yurt Garden",
+    text: "A lawn among the teak trees around our glass-roofed Mongolian yurt, lit with string lights at night. For intimate events and private gatherings.",
     image: "/img/events/yurt-day.jpg",
   },
-];
+]
 
 // The full wedding & party menus live in lib/partyMenu.ts (from the resort's menu PDFs).
