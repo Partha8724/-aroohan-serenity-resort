@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useRouter } from "next/router";
 import { MagneticButton } from "./MagneticButton";
 
 interface NavbarProps {
@@ -7,6 +8,8 @@ interface NavbarProps {
 
 export const Navbar: React.FC<NavbarProps> = ({ onReserveClick }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  // On other pages (e.g. the guest dashboard) the section links lead back to the home page.
+  const base = useRouter().pathname === "/" ? "" : "/";
 
   return (
     <>
@@ -55,18 +58,9 @@ export const Navbar: React.FC<NavbarProps> = ({ onReserveClick }) => {
 
         <nav className="desktop-nav" style={{ display: "flex", gap: "2rem", alignItems: "center" }}>
           {["Home", "Experience", "Suites", "Arowana", "Events", "Contact"].map((item) => (
-            <MagneticButton
-              key={item}
-              data-cursor="Go"
-              onClick={() => {
-                const target = document.querySelector(`#${item.toLowerCase()}`);
-                if (target && (window as any).lenis) {
-                  (window as any).lenis.scrollTo(target);
-                }
-              }}
-            >
+            <MagneticButton key={item} data-cursor="Go">
               <a
-                href={`#${item.toLowerCase()}`}
+                href={`${base}#${item.toLowerCase()}`}
                 style={{
                   fontFamily: "var(--font-family)",
                   fontSize: "0.75rem",
@@ -89,9 +83,9 @@ export const Navbar: React.FC<NavbarProps> = ({ onReserveClick }) => {
         <div className="desktop-nav">
           <MagneticButton data-cursor="Book">
             <a
-              href="#booking"
+              href={`${base}#booking`}
               onClick={(e) => {
-                if (onReserveClick) {
+                if (onReserveClick && !base) {
                   e.preventDefault();
                   onReserveClick();
                 }
@@ -159,14 +153,8 @@ export const Navbar: React.FC<NavbarProps> = ({ onReserveClick }) => {
         {["Home", "Experience", "Suites", "Arowana", "Events", "Contact"].map((item) => (
           <a
             key={item}
-            href={`#${item.toLowerCase()}`}
-            onClick={() => {
-              setMobileMenuOpen(false);
-              const target = document.querySelector(`#${item.toLowerCase()}`);
-              if (target && (window as any).lenis) {
-                (window as any).lenis.scrollTo(target);
-              }
-            }}
+            href={`${base}#${item.toLowerCase()}`}
+            onClick={() => setMobileMenuOpen(false)}
             style={{
               fontFamily: "var(--font-family)",
               fontSize: "1.3rem",
@@ -183,10 +171,10 @@ export const Navbar: React.FC<NavbarProps> = ({ onReserveClick }) => {
         ))}
         
         <a
-          href="#booking"
+          href={`${base}#booking`}
           onClick={(e) => {
             setMobileMenuOpen(false);
-            if (onReserveClick) {
+            if (onReserveClick && !base) {
               e.preventDefault();
               onReserveClick();
             }

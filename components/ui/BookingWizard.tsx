@@ -122,6 +122,19 @@ export const BookingWizard: React.FC<BookingWizardProps> = ({
       : "";
   const guestError = rate === null ? `${activeOption} fits up to ${maxForOption} guests. Choose a bigger villa, or mention a second room in your request.` : "";
 
+  // While the form is open, the page behind it stays still
+  useEffect(() => {
+    if (!isOpen) return;
+    const lenis = (window as any).lenis;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    lenis?.stop?.();
+    return () => {
+      document.body.style.overflow = prev;
+      lenis?.start?.();
+    };
+  }, [isOpen]);
+
   const loadAvailability = () =>
     fetch(`/api/availability?from=${addDays(0)}&to=${addDays(400)}`, { cache: "no-store" })
       .then((r) => r.json())
@@ -302,6 +315,7 @@ export const BookingWizard: React.FC<BookingWizardProps> = ({
       <div
         ref={contentRef}
         className="glass wizard-modal-content"
+        data-lenis-prevent
         style={{
           width: "100%",
           maxWidth: "720px",

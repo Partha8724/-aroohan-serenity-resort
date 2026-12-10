@@ -566,7 +566,7 @@ export default function AdminDashboard({ adminEmail, authError }: { adminEmail: 
       });
       const data = await res.json();
       if (data.success) {
-        setRestaurantOrders(prev => prev.map(o => o.id === orderId ? { ...o, status } : o));
+        setRestaurantOrders(prev => prev.map(o => o.id === orderId ? { ...o, status: status as RestaurantOrder["status"] } : o));
       } else {
         alert(data.error);
       }
@@ -587,7 +587,7 @@ export default function AdminDashboard({ adminEmail, authError }: { adminEmail: 
       });
       const data = await res.json();
       if (data.success) {
-        setSpaBookings(prev => prev.map(s => s.id === spaBookingId ? { ...s, status } : s));
+        setSpaBookings(prev => prev.map(s => s.id === spaBookingId ? { ...s, status: status as SpaBooking["status"] } : s));
       } else {
         alert(data.error);
       }

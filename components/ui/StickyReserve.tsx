@@ -20,7 +20,7 @@ export const StickyReserve = ({ onReserve }: { onReserve: () => void }) => {
       <span className="name">Aroohan Serenity</span>
       <span className="sep" />
       <span className="note">Breakfast always included</span>
-      <button type="button" onClick={onReserve} tabIndex={show ? 0 : -1}>
+      <button type="button" data-magnetic onClick={onReserve} tabIndex={show ? 0 : -1}>
         Check availability
       </button>
       <style jsx>{`

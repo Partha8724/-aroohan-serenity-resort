@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { useRouter } from "next/router";
 import Lenis from "lenis";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
@@ -7,46 +8,73 @@ if (typeof window !== "undefined") {
   gsap.registerPlugin(ScrollTrigger);
 }
 
+// Apple-like smooth scrolling on the public website.
+// - Mouse wheel / trackpad: the page follows closely and settles softly (lerp), rather than gliding on for seconds.
+// - Phones and tablets keep their own native touch scrolling and momentum, which is already the smoothest.
+// - Links to sections (#suites, #arowana…) glide there, stopping just below the menu bar.
+// - Pop-ups, menus and any element marked data-lenis-prevent scroll normally inside.
+// - Off in the admin panel and guest dashboard, and for anyone who asks their device for reduced motion.
 export const ScrollProvider = ({ children }: { children: React.ReactNode }) => {
-  useEffect(() => {
-    // Apple-like smooth scrolling with premium deceleration and inertia
-    const lenis = new Lenis({
-      duration: 1.8, // Luxuriously long decay curve
-      easing: (t: number) => Math.min(1, 1.001 - Math.pow(2, -10 * t)), // Exponential deceleration
-      smoothWheel: true,
-      wheelMultiplier: 0.9, // Buttery soft scrolls
-      touchMultiplier: 1.8, // Fluid responsive trackpads/mobile touch
-      infinite: false,
-    });
+  const router = useRouter();
+  const enabled = !/^\/(admin|dashboard)/.test(router.pathname);
 
+  useEffect(() => {
+    if (!enabled) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    const lenis = new Lenis({
+      lerp: 0.085,
+      smoothWheel: true,
+      wheelMultiplier: 1,
+      syncTouch: false,
+      anchors: { duration: 1.4, easing: (t: number) => 1 - Math.pow(1 - t, 4) },
+      allowNestedScroll: true,
+      stopInertiaOnNavigate: true,
+      autoRaf: false,
+      prevent: (node: HTMLElement) => !!node?.closest?.("[data-lenis-prevent], [role='dialog'], [aria-modal='true']"),
+    });
     (window as any).lenis = lenis;
 
-    // Direct scroll events sync GSAP ScrollTrigger computations and top progress bar
-    lenis.on("scroll", (e: any) => {
+    // Keep GSAP scroll effects and the thin progress bar at the top in step with the smooth scroll
+    const onScroll = (e: any) => {
       ScrollTrigger.update();
-      const progressEl = document.getElementById("scroll-progress");
-      if (progressEl && typeof e.progress === "number") {
-        progressEl.style.width = `${e.progress * 100}%`;
-      }
-    });
+      const bar = document.getElementById("scroll-progress");
+      if (bar && typeof e.progress === "number") bar.style.width = `${e.progress * 100}%`;
+    };
+    lenis.on("scroll", onScroll);
 
-    // Bind GSAP ticker to Lenis smooth scroll RAF
-    gsap.ticker.add((time) => {
-      lenis.raf(time * 1000);
-    });
-
-    // Disable GSAP lag smoothing to maintain sync
+    const tick = (time: number) => lenis.raf(time * 1000);
+    gsap.ticker.add(tick);
     gsap.ticker.lagSmoothing(0);
 
-    return () => {
-      lenis.destroy();
-      gsap.ticker.remove((time) => {
-        lenis.raf(time * 1000);
-      });
-      delete (window as any).lenis;
+    // Recalculate scroll effects once fonts and images have settled the page height
+    const refresh = () => {
+      lenis.resize();
+      ScrollTrigger.refresh();
     };
-  }, []);
+    window.addEventListener("load", refresh);
+    const late = setTimeout(refresh, 2500);
+
+    return () => {
+      clearTimeout(late);
+      window.removeEventListener("load", refresh);
+      gsap.ticker.remove(tick);
+      lenis.destroy();
+      if ((window as any).lenis === lenis) delete (window as any).lenis;
+    };
+  }, [enabled]);
+
+  // Scroll to the top on page changes (home <-> room pages <-> policies), unless the link has a #section
+  useEffect(() => {
+    const onDone = (url: string) => {
+      if (url.includes("#")) return;
+      const l = (window as any).lenis;
+      if (l) l.scrollTo(0, { immediate: true, force: true });
+      else window.scrollTo(0, 0);
+    };
+    router.events.on("routeChangeComplete", onDone);
+    return () => router.events.off("routeChangeComplete", onDone);
+  }, [router]);
 
   return <>{children}</>;
 };
-
