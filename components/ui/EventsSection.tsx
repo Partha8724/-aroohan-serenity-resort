@@ -10,7 +10,7 @@ type Tab = "hall" | "areas" | "menu" | "enquire";
 
 const TABS: { id: Tab; label: string; hint: string }[] = [
   { id: "hall", label: "Party Hall", hint: "Arowana · 150 seats" },
-  { id: "areas", label: "Event Areas", hint: "Lawn · Arowana · Yurt" },
+  { id: "areas", label: "Event Areas", hint: "Open-air lawns · Yurt garden" },
   { id: "menu", label: "Party Menu", hint: "Veg & non-veg menus" },
   { id: "enquire", label: "Enquire", hint: "Direct on WhatsApp" },
 ];
@@ -165,7 +165,7 @@ export const EventsSection = () => {
 
             {tab === "areas" && (
               <>
-                <h3 className="panel-title">Event Areas</h3>
+                <h3 className="panel-title">Open-air Event Areas</h3>
                 <div className="area-grid">
                   {EVENT_AREAS.map((a) => (
                     <div key={a.name} className="area-card">
@@ -214,6 +214,7 @@ export const EventsSection = () => {
                       {EVENT_AREAS.map((a) => (
                         <option key={a.name}>{a.name}</option>
                       ))}
+                      <option>{PARTY_HALL.name} (party hall)</option>
                     </select>
                   </label>
                   <label>

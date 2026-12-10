@@ -418,6 +418,28 @@ export default function Home() {
               </div>
             </GSAPSection>
 
+            {/* Infinity pool */}
+            <div className="exp-head">
+              <span className="exp-kicker">Infinity Pool</span>
+              <p className="exp-intro">A pool that runs into the Brahmaputra.</p>
+            </div>
+            <div className="pool-row">
+              <figure className="exp-tile">
+                <img src="/img/rooms/pool-infinity-river.jpg" alt="Infinity pool overlooking the Brahmaputra at Aroohan Serenity Resort" loading="lazy" style={{ objectPosition: "50% 60%" }} />
+                <figcaption>
+                  <h3>The Infinity Pool</h3>
+                  <span>Swim at the edge of the hill, with the river and its sandbanks stretching out below.</span>
+                </figcaption>
+              </figure>
+              <figure className="exp-tile">
+                <img src="/img/rooms/pool-swim-up-bar.jpg" alt="Swim-up bar in the infinity pool at Aroohan Serenity Resort" loading="lazy" style={{ objectPosition: "50% 55%" }} />
+                <figcaption>
+                  <h3>Pool Bar</h3>
+                  <span>A swim-up bar under its own roof, right in the water.</span>
+                </figcaption>
+              </figure>
+            </div>
+
             {/* Experiences: four editorial tiles */}
             <div className="exp-head">
               <span className="exp-kicker">Experiences</span>
@@ -583,6 +605,15 @@ export default function Home() {
                   </a>
                 </MagneticButton>
               </div>
+
+              <figure className="fade-in-up arowana-still">
+                <img
+                  src="/img/restaurant/arowana-kash-flowers.jpg"
+                  loading="lazy"
+                  decoding="async"
+                  alt="Arowana, our ship restaurant, seen across white kash flowers by the Brahmaputra"
+                />
+              </figure>
             </GSAPSection>
 
             <GSAPSection style={{ width: "100%", height: "100%" }}>
@@ -1145,6 +1176,20 @@ export default function Home() {
           color: #f5f0e1;
           letter-spacing: 0.01em;
         }
+        .arowana-still {
+          margin: 3rem 0 0;
+          max-width: 440px;
+          border-radius: 16px;
+          overflow: hidden;
+          border: 1px solid rgba(184, 155, 114, 0.2);
+          box-shadow: 0 25px 50px rgba(0, 0, 0, 0.3);
+        }
+        .arowana-still img {
+          display: block;
+          width: 100%;
+          aspect-ratio: 1 / 1;
+          object-fit: cover;
+        }
         .routes {
           margin-top: 1.5rem;
           padding-top: 1.2rem;
@@ -1196,6 +1241,11 @@ export default function Home() {
         .exp-row {
           display: grid;
           grid-template-columns: repeat(4, minmax(0, 1fr));
+          gap: 1.2rem;
+        }
+        .pool-row {
+          display: grid;
+          grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
           gap: 1.2rem;
         }
         .exp-tile {
@@ -1263,6 +1313,13 @@ export default function Home() {
             flex: 0 0 74%;
             height: 380px;
             scroll-snap-align: center;
+          }
+          .pool-row {
+            grid-template-columns: 1fr;
+            gap: 0.9rem;
+          }
+          .pool-row .exp-tile {
+            height: 300px;
           }
         }
         @media (prefers-reduced-motion: reduce) {
